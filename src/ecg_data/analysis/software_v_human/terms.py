@@ -1,4 +1,4 @@
-"""The 69 terms and nine categories from Supplemental Table 1 (ztaf119)."""
+"""Chiu et al. (ztaf119), Supplementary Table S1 terms and Table 3 category totals."""
 
 TERMS = {
     "Sinus rhythm": (
@@ -27,6 +27,7 @@ TERMS = {
         "narrow qrs tachycardia",
         "ventricular tachycardia",
         "ectopic atrial rhythm",
+        "undetermined rhythm",
     ),
     "Premature beats": (
         "premature ventricular complexes",
@@ -50,7 +51,7 @@ TERMS = {
         "av dissociation",
         "complete av block",
     ),
-    "Ischemia related": (
+    "Ischaemia related": (
         "inferior infarct",
         "anterior infarct",
         "septal infarct",
@@ -80,8 +81,7 @@ TERMS = {
         "suspect unspecified pacemaker failure",
         "atrial tracking ventricular paced rhythm",
     ),
-    "Specific patterns": (
-        "undetermined rhythm",
+    "Specific disease patterns": (
         "digitalis effect",
         "pulmonary disease pattern",
         "acute pericarditis",
