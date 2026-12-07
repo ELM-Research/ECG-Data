@@ -217,4 +217,3 @@ src/ecg_data.egg-info
 src/ecg_data/analysis/software_v_human/results/
 *.json
 *.jsonl
-_EHJ_DH_2027__Edit_Rate/
