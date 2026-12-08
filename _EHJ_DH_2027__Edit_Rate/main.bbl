@@ -1,0 +1,561 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.2 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{none/global//global/global}
+    \entry{zhu_2020_automatic}{article}{}
+      \name{author}{16}{}{%
+        {{hash=b93795054f451521396567e9c5afdac2}{%
+           family={Zhu},
+           familyi={Z\bibinitperiod},
+           given={Hongling},
+           giveni={H\bibinitperiod}}}%
+        {{hash=9db3ec13ee6f5b2a493ff2411204fe5b}{%
+           family={Cheng},
+           familyi={C\bibinitperiod},
+           given={Cheng},
+           giveni={C\bibinitperiod}}}%
+        {{hash=77767a8ffc26a7be0f529d6f3c2fa70e}{%
+           family={Yin},
+           familyi={Y\bibinitperiod},
+           given={Hang},
+           giveni={H\bibinitperiod}}}%
+        {{hash=c6d324a84b36f15ef43fce92f78e5a0d}{%
+           family={Li},
+           familyi={L\bibinitperiod},
+           given={Xingyi},
+           giveni={X\bibinitperiod}}}%
+        {{hash=af82819600e433e0c4ba0c07c60f8264}{%
+           family={Zuo},
+           familyi={Z\bibinitperiod},
+           given={Ping},
+           giveni={P\bibinitperiod}}}%
+        {{hash=ecf8f9b14908106e116070ee663ede53}{%
+           family={Ding},
+           familyi={D\bibinitperiod},
+           given={Jia},
+           giveni={J\bibinitperiod}}}%
+        {{hash=a5d09b29dccf25ddcfe39ec8d4dcb2f3}{%
+           family={Lin},
+           familyi={L\bibinitperiod},
+           given={Fan},
+           giveni={F\bibinitperiod}}}%
+        {{hash=3bf3a752e474cb31e74ec87566570269}{%
+           family={Wang},
+           familyi={W\bibinitperiod},
+           given={Jingyi},
+           giveni={J\bibinitperiod}}}%
+        {{hash=75bb74d41d64eaa4ab58b850e52a50b5}{%
+           family={Zhou},
+           familyi={Z\bibinitperiod},
+           given={Beitong},
+           giveni={B\bibinitperiod}}}%
+        {{hash=07bd0cc296b1b6a466f33ffd977c8c6f}{%
+           family={Li},
+           familyi={L\bibinitperiod},
+           given={Yonge},
+           giveni={Y\bibinitperiod}}}%
+        {{hash=3965818a154373c79d3968b23f7c9452}{%
+           family={Hu},
+           familyi={H\bibinitperiod},
+           given={Shouxing},
+           giveni={S\bibinitperiod}}}%
+        {{hash=7bc8e3bc130301d15cb039c9f6392138}{%
+           family={Xiong},
+           familyi={X\bibinitperiod},
+           given={Yulong},
+           giveni={Y\bibinitperiod}}}%
+        {{hash=2ecfa9460257684f9562cdc0ef307b92}{%
+           family={Wang},
+           familyi={W\bibinitperiod},
+           given={Binran},
+           giveni={B\bibinitperiod}}}%
+        {{hash=a093d3b469fbe8c17090661a56c7408a}{%
+           family={Wan},
+           familyi={W\bibinitperiod},
+           given={Guohua},
+           giveni={G\bibinitperiod}}}%
+        {{hash=702ea935cdd0545fb6eb2f4b4926d8f0}{%
+           family={Yang},
+           familyi={Y\bibinitperiod},
+           given={Xiaoyun},
+           giveni={X\bibinitperiod}}}%
+        {{hash=b3c38717dc1be8193594d3b0948ca51a}{%
+           family={Yuan},
+           familyi={Y\bibinitperiod},
+           given={Ye},
+           giveni={Y\bibinitperiod}}}%
+      }
+      \strng{namehash}{c5ee3743fd2154b1da2fb71ac55e8cee}
+      \strng{fullhash}{e047559be4416c67dc1dc43efbd0fa33}
+      \strng{bibnamehash}{135f40259151ee8bfd27befd2c387d9c}
+      \strng{authorbibnamehash}{135f40259151ee8bfd27befd2c387d9c}
+      \strng{authornamehash}{c5ee3743fd2154b1da2fb71ac55e8cee}
+      \strng{authorfullhash}{e047559be4416c67dc1dc43efbd0fa33}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Lancet Digit Health}
+      \field{title}{Automatic multilabel electrocardiogram diagnosis of heart rhythm or conduction abnormalities with deep learning: a cohort study}
+      \field{volume}{2}
+      \field{year}{2020}
+      \field{pages}{e348\bibrangedash e357}
+      \range{pages}{-1}
+      \verb{doi}
+      \verb 10.1016/S2589-7500(20)30107-2
+      \endverb
+    \endentry
+    \entry{marquette12sl}{online}{}
+      \name{author}{1}{}{%
+        {{hash=5354fba40e7aa20f36d069ed3540e278}{%
+           family={{GE HealthCare}},
+           familyi={G\bibinitperiod}}}%
+      }
+      \strng{namehash}{5354fba40e7aa20f36d069ed3540e278}
+      \strng{fullhash}{5354fba40e7aa20f36d069ed3540e278}
+      \strng{bibnamehash}{5354fba40e7aa20f36d069ed3540e278}
+      \strng{authorbibnamehash}{5354fba40e7aa20f36d069ed3540e278}
+      \strng{authornamehash}{5354fba40e7aa20f36d069ed3540e278}
+      \strng{authorfullhash}{5354fba40e7aa20f36d069ed3540e278}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{{Marquette 12SL ECG} analysis programs}
+      \field{urlday}{26}
+      \field{urlmonth}{10}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://www.gehealthcare.com/en-us/products/diagnostic-ecg/marquette-12sl
+      \endverb
+      \verb{url}
+      \verb https://www.gehealthcare.com/en-us/products/diagnostic-ecg/marquette-12sl
+      \endverb
+    \endentry
+    \entry{philips2022doc}{online}{}
+      \name{author}{1}{}{%
+        {{hash=c1f456ee3fc507d644eb50420511ad91}{%
+           family={{Philips}},
+           familyi={P\bibinitperiod}}}%
+      }
+      \strng{namehash}{c1f456ee3fc507d644eb50420511ad91}
+      \strng{fullhash}{c1f456ee3fc507d644eb50420511ad91}
+      \strng{bibnamehash}{c1f456ee3fc507d644eb50420511ad91}
+      \strng{authorbibnamehash}{c1f456ee3fc507d644eb50420511ad91}
+      \strng{authornamehash}{c1f456ee3fc507d644eb50420511ad91}
+      \strng{authorfullhash}{c1f456ee3fc507d644eb50420511ad91}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{The new generation in {ECG} interpretation: {Philips DXL} 12/16-lead {ECG} algorithm, release {PH110C}}
+      \field{urlday}{26}
+      \field{urlmonth}{10}
+      \field{urlyear}{2026}
+      \field{year}{2022}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://www.documents.philips.com/assets/20221103/9ee7dae4a0aa4051bf00af42010895c1.pdf
+      \endverb
+      \verb{url}
+      \verb https://www.documents.philips.com/assets/20221103/9ee7dae4a0aa4051bf00af42010895c1.pdf
+      \endverb
+    \endentry
+    \entry{ouyang_factors}{article}{}
+      \name{author}{5}{}{%
+        {{hash=2b127cf3f40e8fb222d6466230af789f}{%
+           family={Chiu},
+           familyi={C\bibinitperiod},
+           given={I\bibnamedelima Min},
+           giveni={I\bibinitperiod\bibinitdelim M\bibinitperiod}}}%
+        {{hash=b3849c3ce54d2a645674b8af2fdb148c}{%
+           family={Sahashi},
+           familyi={S\bibinitperiod},
+           given={Yuki},
+           giveni={Y\bibinitperiod}}}%
+        {{hash=f76669ab52b820ecfe696c4207401d6c}{%
+           family={Torbati},
+           familyi={T\bibinitperiod},
+           given={Sam\bibnamedelima S.},
+           giveni={S\bibinitperiod\bibinitdelim S\bibinitperiod}}}%
+        {{hash=946354da1ec6cbddeb1be5e25121783b}{%
+           family={Chugh},
+           familyi={C\bibinitperiod},
+           given={Sumeet\bibnamedelima S.},
+           giveni={S\bibinitperiod\bibinitdelim S\bibinitperiod}}}%
+        {{hash=f24fca45769b51507071427ad73bba7f}{%
+           family={Ouyang},
+           familyi={O\bibinitperiod},
+           given={David},
+           giveni={D\bibinitperiod}}}%
+      }
+      \strng{namehash}{b37b7a433c929f9e2416a4e4b97a6bfb}
+      \strng{fullhash}{7751cfe0f5606348cbf43ecd1cd30dd8}
+      \strng{bibnamehash}{7751cfe0f5606348cbf43ecd1cd30dd8}
+      \strng{authorbibnamehash}{7751cfe0f5606348cbf43ecd1cd30dd8}
+      \strng{authornamehash}{b37b7a433c929f9e2416a4e4b97a6bfb}
+      \strng{authorfullhash}{7751cfe0f5606348cbf43ecd1cd30dd8}
+      \field{sortinit}{3}
+      \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Eur Heart J Digit Health}
+      \field{title}{Factors associated with physician modifications to automated {ECG} interpretations}
+      \field{volume}{7}
+      \field{year}{2026}
+      \field{pages}{ztaf119}
+      \range{pages}{-1}
+      \verb{doi}
+      \verb 10.1093/ehjdh/ztaf119
+      \endverb
+    \endentry
+    \entry{kashou2021artificial}{article}{}
+      \name{author}{8}{}{%
+        {{hash=49cfe6ff3a7866a1a8e6f923c3a7f0cc}{%
+           family={Kashou},
+           familyi={K\bibinitperiod},
+           given={Anthony\bibnamedelima H.},
+           giveni={A\bibinitperiod\bibinitdelim H\bibinitperiod}}}%
+        {{hash=748012381bd9e23c117970b4123250f4}{%
+           family={Mulpuru},
+           familyi={M\bibinitperiod},
+           given={Siva\bibnamedelima K.},
+           giveni={S\bibinitperiod\bibinitdelim K\bibinitperiod}}}%
+        {{hash=65780502eb3d0875f66d8407ec118e28}{%
+           family={Deshmukh},
+           familyi={D\bibinitperiod},
+           given={Abhishek\bibnamedelima J.},
+           giveni={A\bibinitperiod\bibinitdelim J\bibinitperiod}}}%
+        {{hash=188f81438e4d54e718bb3e86e2dbccb0}{%
+           family={Ko},
+           familyi={K\bibinitperiod},
+           given={Wei-Yin},
+           giveni={W\bibinithyphendelim Y\bibinitperiod}}}%
+        {{hash=0677a0bcf7b5999dc17c5ebf704d682f}{%
+           family={Attia},
+           familyi={A\bibinitperiod},
+           given={Zachi\bibnamedelima I.},
+           giveni={Z\bibinitperiod\bibinitdelim I\bibinitperiod}}}%
+        {{hash=799358084e41adf50197bb54fa9abac7}{%
+           family={Carter},
+           familyi={C\bibinitperiod},
+           given={Rickey\bibnamedelima E.},
+           giveni={R\bibinitperiod\bibinitdelim E\bibinitperiod}}}%
+        {{hash=369fb2591895879ec64a1f7a105b1755}{%
+           family={Friedman},
+           familyi={F\bibinitperiod},
+           given={Paul\bibnamedelima A.},
+           giveni={P\bibinitperiod\bibinitdelim A\bibinitperiod}}}%
+        {{hash=affc4f41ccae4439a47ed63fb47c7af1}{%
+           family={Noseworthy},
+           familyi={N\bibinitperiod},
+           given={Peter\bibnamedelima A.},
+           giveni={P\bibinitperiod\bibinitdelim A\bibinitperiod}}}%
+      }
+      \strng{namehash}{129590a2b110e9fe290d879dd6311d69}
+      \strng{fullhash}{a5aa23b3e0359966c81240093959765c}
+      \strng{bibnamehash}{ddd26c478c637cf8f7e08cfacc830f6a}
+      \strng{authorbibnamehash}{ddd26c478c637cf8f7e08cfacc830f6a}
+      \strng{authornamehash}{129590a2b110e9fe290d879dd6311d69}
+      \strng{authorfullhash}{a5aa23b3e0359966c81240093959765c}
+      \field{sortinit}{3}
+      \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Cardiovasc Digit Health J}
+      \field{title}{An artificial intelligence-enabled {ECG} algorithm for comprehensive {ECG} interpretation: can it pass the '{Turing} test'?}
+      \field{volume}{2}
+      \field{year}{2021}
+      \field{pages}{164\bibrangedash 170}
+      \range{pages}{7}
+      \verb{doi}
+      \verb 10.1016/j.cvdhj.2021.04.002
+      \endverb
+    \endentry
+    \entry{POON2005235}{article}{}
+      \name{author}{3}{}{%
+        {{hash=c6ecb95249da617657e0831123060f03}{%
+           family={Poon},
+           familyi={P\bibinitperiod},
+           given={Kimble},
+           giveni={K\bibinitperiod}}}%
+        {{hash=af82b1cce04a34fff233af1c36680a9b}{%
+           family={Okin},
+           familyi={O\bibinitperiod},
+           given={Peter\bibnamedelima M.},
+           giveni={P\bibinitperiod\bibinitdelim M\bibinitperiod}}}%
+        {{hash=a7ad41ce4a1a17d93ff2879d9d046518}{%
+           family={Kligfield},
+           familyi={K\bibinitperiod},
+           given={Paul},
+           giveni={P\bibinitperiod}}}%
+      }
+      \strng{namehash}{5ca1bdf39a0785c7c0fa37ed46cdf375}
+      \strng{fullhash}{5ca1bdf39a0785c7c0fa37ed46cdf375}
+      \strng{bibnamehash}{5ca1bdf39a0785c7c0fa37ed46cdf375}
+      \strng{authorbibnamehash}{5ca1bdf39a0785c7c0fa37ed46cdf375}
+      \strng{authornamehash}{5ca1bdf39a0785c7c0fa37ed46cdf375}
+      \strng{authorfullhash}{5ca1bdf39a0785c7c0fa37ed46cdf375}
+      \field{sortinit}{3}
+      \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{J Electrocardiol}
+      \field{title}{Diagnostic performance of a computer-based {ECG} rhythm algorithm}
+      \field{volume}{38}
+      \field{year}{2005}
+      \field{pages}{235\bibrangedash 238}
+      \range{pages}{4}
+      \verb{doi}
+      \verb 10.1016/j.jelectrocard.2005.01.008
+      \endverb
+    \endentry
+    \entry{koscova2026harvard}{article}{}
+      \name{author}{18}{}{%
+        {{hash=bb2122cb48a7a9fe602ce88abd044933}{%
+           family={Koscova},
+           familyi={K\bibinitperiod},
+           given={Zuzana},
+           giveni={Z\bibinitperiod}}}%
+        {{hash=faae44695a40f73f5432c16baa0cf69b}{%
+           family={Li},
+           familyi={L\bibinitperiod},
+           given={Qiao},
+           giveni={Q\bibinitperiod}}}%
+        {{hash=0057dca103bc77998a1d6a4cb9c348f0}{%
+           family={Robichaux},
+           familyi={R\bibinitperiod},
+           given={Chad},
+           giveni={C\bibinitperiod}}}%
+        {{hash=2c78e408ecf4ea48192a7e81020d8a53}{%
+           family={Moura\bibnamedelima Junior},
+           familyi={M\bibinitperiod\bibinitdelim J\bibinitperiod},
+           given={Valdery},
+           giveni={V\bibinitperiod}}}%
+        {{hash=6ecbbb541a9762bbc30844ec9748fdae}{%
+           family={Ghanta},
+           familyi={G\bibinitperiod},
+           given={Manohar},
+           giveni={M\bibinitperiod}}}%
+        {{hash=f546049cf939f55379fab01f639f61e9}{%
+           family={Gupta},
+           familyi={G\bibinitperiod},
+           given={Aditya},
+           giveni={A\bibinitperiod}}}%
+        {{hash=461b2536c2c4cac6d6dc15a4d180bfc9}{%
+           family={Rosand},
+           familyi={R\bibinitperiod},
+           given={Jonathan},
+           giveni={J\bibinitperiod}}}%
+        {{hash=8667033ae26e47c1a6e6fe237ad942ea}{%
+           family={Aguirre},
+           familyi={A\bibinitperiod},
+           given={Aaron\bibnamedelima D.},
+           giveni={A\bibinitperiod\bibinitdelim D\bibinitperiod}}}%
+        {{hash=710044261bf663148f62ca103130f1d8}{%
+           family={Reinertsen},
+           familyi={R\bibinitperiod},
+           given={Erik},
+           giveni={E\bibinitperiod}}}%
+        {{hash=1e60aee3691d5f30f826d971edd6b053}{%
+           family={Song},
+           familyi={S\bibinitperiod},
+           given={Steven},
+           giveni={S\bibinitperiod}}}%
+        {{hash=b2370c4b25acb40ddbebb099f02ae411}{%
+           family={Hong},
+           familyi={H\bibinitperiod},
+           given={Shenda},
+           giveni={S\bibinitperiod}}}%
+        {{hash=da607a3ac1450dd0a8e3c179adfcb6f6}{%
+           family={Albert},
+           familyi={A\bibinitperiod},
+           given={David\bibnamedelima E.},
+           giveni={D\bibinitperiod\bibinitdelim E\bibinitperiod}}}%
+        {{hash=e2b218579167d96fdf19d3e61779c9eb}{%
+           family={Xue},
+           familyi={X\bibinitperiod},
+           given={Joel},
+           giveni={J\bibinitperiod}}}%
+        {{hash=9c070e12b944d578b2c04af343c92e2b}{%
+           family={Parekh},
+           familyi={P\bibinitperiod},
+           given={Aarya},
+           giveni={A\bibinitperiod}}}%
+        {{hash=4e5dc08d662ceabd7ab9a35fb28e9d87}{%
+           family={Sameni},
+           familyi={S\bibinitperiod},
+           given={Reza},
+           giveni={R\bibinitperiod}}}%
+        {{hash=85a180a9c2b2cbbfdb99b3964b51f8de}{%
+           family={Reyna},
+           familyi={R\bibinitperiod},
+           given={Matthew\bibnamedelima A.},
+           giveni={M\bibinitperiod\bibinitdelim A\bibinitperiod}}}%
+        {{hash=2dd03693ae9441014f7000a265e113a6}{%
+           family={Westover},
+           familyi={W\bibinitperiod},
+           given={M.\bibnamedelimi Brandon},
+           giveni={M\bibinitperiod\bibinitdelim B\bibinitperiod}}}%
+        {{hash=b927e667e291a47a7437a9a8d631ed0e}{%
+           family={Clifford},
+           familyi={C\bibinitperiod},
+           given={Gari\bibnamedelima D.},
+           giveni={G\bibinitperiod\bibinitdelim D\bibinitperiod}}}%
+      }
+      \strng{namehash}{baad4103c42e2538f68f8d61ae0e85f2}
+      \strng{fullhash}{339ee0d33eeb855474d14846f20e15d3}
+      \strng{bibnamehash}{70b5332c5b0a1f57a20644dbce8a1be8}
+      \strng{authorbibnamehash}{70b5332c5b0a1f57a20644dbce8a1be8}
+      \strng{authornamehash}{baad4103c42e2538f68f8d61ae0e85f2}
+      \strng{authorfullhash}{339ee0d33eeb855474d14846f20e15d3}
+      \field{sortinit}{4}
+      \field{sortinithash}{9381316451d1b9788675a07e972a12a7}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Sci Data}
+      \field{title}{The {Harvard-Emory ECG Database}}
+      \field{volume}{13}
+      \field{year}{2026}
+      \field{pages}{516}
+      \range{pages}{1}
+      \verb{doi}
+      \verb 10.1038/s41597-026-06861-9
+      \endverb
+    \endentry
+    \entry{newey_west}{article}{}
+      \name{author}{2}{}{%
+        {{hash=058d74ae5e89fbd5a49ebdbe97b4c922}{%
+           family={Newey},
+           familyi={N\bibinitperiod},
+           given={Whitney\bibnamedelima K.},
+           giveni={W\bibinitperiod\bibinitdelim K\bibinitperiod}}}%
+        {{hash=c9458dd7fe490cece576ba5c37b500fb}{%
+           family={West},
+           familyi={W\bibinitperiod},
+           given={Kenneth\bibnamedelima D.},
+           giveni={K\bibinitperiod\bibinitdelim D\bibinitperiod}}}%
+      }
+      \strng{namehash}{d3fa486ef38e9026d7e9a49009f51077}
+      \strng{fullhash}{d3fa486ef38e9026d7e9a49009f51077}
+      \strng{bibnamehash}{d3fa486ef38e9026d7e9a49009f51077}
+      \strng{authorbibnamehash}{d3fa486ef38e9026d7e9a49009f51077}
+      \strng{authornamehash}{d3fa486ef38e9026d7e9a49009f51077}
+      \strng{authorfullhash}{d3fa486ef38e9026d7e9a49009f51077}
+      \field{sortinit}{8}
+      \field{sortinithash}{a231b008ebf0ecbe0b4d96dcc159445f}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Econometrica}
+      \field{title}{A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix}
+      \field{volume}{55}
+      \field{year}{1987}
+      \field{pages}{703\bibrangedash 708}
+      \range{pages}{6}
+      \verb{doi}
+      \verb 10.2307/1913610
+      \endverb
+    \endentry
+    \entry{fleiss}{article}{}
+      \name{author}{1}{}{%
+        {{hash=5fc699ceae2e032e82bec411cfd14c9e}{%
+           family={Fleiss},
+           familyi={F\bibinitperiod},
+           given={Joseph\bibnamedelima L.},
+           giveni={J\bibinitperiod\bibinitdelim L\bibinitperiod}}}%
+      }
+      \strng{namehash}{5fc699ceae2e032e82bec411cfd14c9e}
+      \strng{fullhash}{5fc699ceae2e032e82bec411cfd14c9e}
+      \strng{bibnamehash}{5fc699ceae2e032e82bec411cfd14c9e}
+      \strng{authorbibnamehash}{5fc699ceae2e032e82bec411cfd14c9e}
+      \strng{authornamehash}{5fc699ceae2e032e82bec411cfd14c9e}
+      \strng{authorfullhash}{5fc699ceae2e032e82bec411cfd14c9e}
+      \field{sortinit}{9}
+      \field{sortinithash}{0a5ebc79d83c96b6579069544c73c7d4}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Psychol Bull}
+      \field{title}{Measuring nominal scale agreement among many raters}
+      \field{volume}{76}
+      \field{year}{1971}
+      \field{pages}{378\bibrangedash 382}
+      \range{pages}{5}
+      \verb{doi}
+      \verb 10.1037/h0031619
+      \endverb
+    \endentry
+    \entry{gwet}{article}{}
+      \name{author}{1}{}{%
+        {{hash=839b6477543c3b0ec4a6d4b15183b093}{%
+           family={Gwet},
+           familyi={G\bibinitperiod},
+           given={Kilem\bibnamedelima Li},
+           giveni={K\bibinitperiod\bibinitdelim L\bibinitperiod}}}%
+      }
+      \strng{namehash}{839b6477543c3b0ec4a6d4b15183b093}
+      \strng{fullhash}{839b6477543c3b0ec4a6d4b15183b093}
+      \strng{bibnamehash}{839b6477543c3b0ec4a6d4b15183b093}
+      \strng{authorbibnamehash}{839b6477543c3b0ec4a6d4b15183b093}
+      \strng{authornamehash}{839b6477543c3b0ec4a6d4b15183b093}
+      \strng{authorfullhash}{839b6477543c3b0ec4a6d4b15183b093}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Br J Math Stat Psychol}
+      \field{title}{Computing inter-rater reliability and its variance in the presence of high agreement}
+      \field{volume}{61}
+      \field{year}{2008}
+      \field{pages}{29\bibrangedash 48}
+      \range{pages}{20}
+      \verb{doi}
+      \verb 10.1348/000711006X126600
+      \endverb
+    \endentry
+    \entry{newcombe}{article}{}
+      \name{author}{1}{}{%
+        {{hash=197f6b28e4babb2bfc984e52f160ebd3}{%
+           family={Newcombe},
+           familyi={N\bibinitperiod},
+           given={Robert\bibnamedelima G.},
+           giveni={R\bibinitperiod\bibinitdelim G\bibinitperiod}}}%
+      }
+      \strng{namehash}{197f6b28e4babb2bfc984e52f160ebd3}
+      \strng{fullhash}{197f6b28e4babb2bfc984e52f160ebd3}
+      \strng{bibnamehash}{197f6b28e4babb2bfc984e52f160ebd3}
+      \strng{authorbibnamehash}{197f6b28e4babb2bfc984e52f160ebd3}
+      \strng{authornamehash}{197f6b28e4babb2bfc984e52f160ebd3}
+      \strng{authorfullhash}{197f6b28e4babb2bfc984e52f160ebd3}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Stat Med}
+      \field{title}{Interval estimation for the difference between independent proportions: comparison of eleven methods}
+      \field{volume}{17}
+      \field{year}{1998}
+      \field{pages}{873\bibrangedash 890}
+      \range{pages}{18}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

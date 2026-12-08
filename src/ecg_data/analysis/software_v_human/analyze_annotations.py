@@ -447,8 +447,8 @@ def plot_figure_4_agreement(stats_data, output):
         ref_label = "Physician consensus" if n_annotators > 1 else "Physician"
 
         fig, (ax_a, ax_b) = plt.subplots(
-            1, 2, figsize=(7.4, 5.2),
-            gridspec_kw={"width_ratios": [1.0, 1.55]},
+            1, 2, figsize=(7.6, 5.2),
+            gridspec_kw={"width_ratios": [1.15, 1.45]},
             layout="constrained",
         )
 
@@ -457,7 +457,7 @@ def plot_figure_4_agreement(stats_data, output):
         pos = 0.0
         for s_idx, stratum in enumerate(LLM_STRATA):
             if s_idx > 0:
-                pos += 0.45
+                pos += 0.60
             group_start = pos
             for src in sources:
                 bar_positions.append(pos)
@@ -472,26 +472,27 @@ def plot_figure_4_agreement(stats_data, output):
                              edgecolor="white", linewidth=0.9)
                     if height >= 10.0:
                         ax_a.text(pos, bottom + height / 2.0, format_pct(cnt, total),
-                                  ha="center", va="center", color="white", fontsize=10, fontweight="bold")
+                                  ha="center", va="center", color="white", fontsize=8.5, fontweight="bold")
                     bottom += height
-                ax_a.text(pos, 102.5, f"n={total}", ha="center", va="bottom", fontsize=10, color=MUTED)
-                pos += 0.72
-            group_center = (group_start + (pos - 0.72)) / 2.0
+                ax_a.text(pos, 102.5, f"n={total}", ha="center", va="bottom", fontsize=8.5, color=MUTED)
+                pos += 0.90
+            group_center = (group_start + (pos - 0.90)) / 2.0
             ax_a.text(group_center, -0.14, f"LLM: {stratum.title()}",
                       transform=ax_a.get_xaxis_transform(),
-                      ha="center", va="top", fontsize=10, fontweight="bold", color=INK)
+                      ha="center", va="top", fontsize=9, fontweight="bold", color=INK)
 
         ax_a.set(ylim=(0, 114), ylabel=f"{ref_label} label (%)",
                  xticks=bar_positions, xticklabels=bar_labels,
-                 xlim=(-0.5, pos - 0.22))
+                 xlim=(-0.55, pos - 0.35))
         ax_a.set_yticks(range(0, 101, 20))
         ax_a.yaxis.set_major_formatter(PercentFormatter())
-        ax_a.tick_params(labelsize=10)
+        ax_a.tick_params(axis="x", labelsize=8.5)
+        ax_a.tick_params(axis="y", labelsize=10)
         ax_a.set_title(f"A   {ref_label}", loc="left", fontsize=11.5, fontweight="bold", pad=10)
         ax_a.legend(
             handles=[Patch(facecolor=CATEGORY_COLORS[c], label=c.title()) for c in CATEGORIES],
             loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=3, frameon=False,
-            fontsize=10, columnspacing=0.6, handlelength=0.9, handletextpad=0.3,
+            fontsize=9, columnspacing=0.6, handlelength=0.9, handletextpad=0.3,
         )
         clean_ax(ax_a)
 

@@ -60,7 +60,7 @@ INPUT_NAMES = {
     "both_empty": "Both reports empty",
     "missing": "Missing report",
     "invalid": "Malformed report",
-    "skip_statement": "Excluded by ED note phrase",
+    "skip_statement": "ED note phrase",
 }
 OTHER_CATEGORY = "Other statements only"
 
@@ -419,24 +419,24 @@ def plot_figure_1_overall(stats_payload, output):
             if height >= 9.0:
                 text_color = INK if key == "unchanged" else "white"
                 ax_a.text(pos, bottom + height / 2.0, format_pct(count, total),
-                          ha="center", va="center", color=text_color, fontsize=10, fontweight="bold")
+                          ha="center", va="center", color=text_color, fontsize=8.5, fontweight="bold")
             elif count:
-                small.append((count, color, bottom + height / 2.0))
+                small.append((count, color, bottom + height / 2.0, None))
             bottom += height
         _annotate_small_segments(ax_a, pos, small, total, half_width=bar_w / 2.0, show_count=False)
         edited = item["edit_rate"]["k"]
         ax_a.text(pos, 102.5, f"Edited: {format_pct(edited, total)}\n(n={total:,})",
-                  ha="center", va="bottom", fontsize=10, color=MUTED)
+                  ha="center", va="bottom", fontsize=8.5, color=MUTED)
 
     ax_a.set(ylim=(0, 118), ylabel="Retained pairs (%)",
              xticks=positions, xticklabels=[SOURCE_NAMES[s] for s in sources],
-             xlim=(-0.45, positions[-1] + 0.72))
+             xlim=(-0.50, positions[-1] + 0.78))
     ax_a.set_yticks(range(0, 101, 20))
     ax_a.yaxis.set_major_formatter(PercentFormatter())
     ax_a.set_title("A   Literal report edits", loc="left", fontsize=11.5, fontweight="bold", pad=10)
     ax_a.legend(handles=[Patch(facecolor=c, label=lbl) for _, lbl, c in change_rows],
                 loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False,
-                fontsize=10, columnspacing=0.9, handlelength=1.1)
+                fontsize=9.5, columnspacing=0.9, handlelength=1.1)
     clean_ax(ax_a)
 
     # Panel B: LLM categories (100% stack over classified edited reports).
@@ -446,29 +446,30 @@ def plot_figure_1_overall(stats_payload, output):
         total = item["classification_coverage"]["k"]
         bottom = 0.0
         small = []
-        for key, _, color in cat_rows:
+        for key, lbl, color in cat_rows:
             count = item["llm_categories"][key]["k"]
             height = 100.0 * count / total if total else 0.0
             ax_b.bar(pos, height, bar_w, bottom=bottom, color=color, edgecolor="white", linewidth=0.9)
             if height >= 9.0:
                 ax_b.text(pos, bottom + height / 2.0, format_pct(count, total),
-                          ha="center", va="center", color="white", fontsize=10, fontweight="bold")
+                          ha="center", va="center", color="white", fontsize=8.5, fontweight="bold")
             elif count:
-                small.append((count, color, bottom + height / 2.0))
+                prefix = lbl if height < 0.5 else None
+                small.append((count, color, bottom + height / 2.0, prefix))
             bottom += height
         _annotate_small_segments(ax_b, pos, small, total, half_width=bar_w / 2.0, show_count=False)
         ax_b.text(pos, 102.5, f"n={total:,}" if total else "n=0",
-                  ha="center", va="bottom", fontsize=10, color=MUTED)
+                  ha="center", va="bottom", fontsize=8.5, color=MUTED)
 
     ax_b.set(ylim=(0, 118), ylabel="Classified edits (%)",
              xticks=positions, xticklabels=[SOURCE_NAMES[s] for s in sources],
-             xlim=(-0.45, positions[-1] + 0.72))
+             xlim=(-0.50, positions[-1] + 0.78))
     ax_b.set_yticks(range(0, 101, 20))
     ax_b.yaxis.set_major_formatter(PercentFormatter())
     ax_b.set_title("B   LLM edit characterization", loc="left", fontsize=11.5, fontweight="bold", pad=10)
     ax_b.legend(handles=[Patch(facecolor=c, label=lbl) for _, lbl, c in cat_rows],
                 loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=3, frameon=False,
-                fontsize=10, columnspacing=0.9, handlelength=1.1)
+                fontsize=9.5, columnspacing=0.9, handlelength=1.1)
     clean_ax(ax_b)
 
     # Panel C: LLM categories stratified by literal edit type (horizontal 100% stacked bars).
@@ -481,7 +482,7 @@ def plot_figure_1_overall(stats_payload, output):
         top_bar_y = base - ((len(sources) - 1) / 2.0) * (bar_h + 0.06)
         if len(sources) > 1:
             ax_c.text(0.0, top_bar_y - bar_h / 2.0 - 0.10, CHANGE_NAMES[change],
-                      ha="left", va="bottom", fontsize=10, fontweight="bold", color=INK)
+                      ha="left", va="bottom", fontsize=9.5, fontweight="bold", color=INK)
         for s_idx, source in enumerate(sources):
             offset = (s_idx - (len(sources) - 1) / 2.0) * (bar_h + 0.06)
             y = base + offset
@@ -497,10 +498,10 @@ def plot_figure_1_overall(stats_payload, output):
                           edgecolor="white", linewidth=0.8)
                 if pct >= 9.0:
                     ax_c.text(left + pct / 2.0, y, format_pct(cnt, total),
-                              ha="center", va="center", color="white", fontsize=10, fontweight="bold")
+                              ha="center", va="center", color="white", fontsize=8.5, fontweight="bold")
                 left += pct
             ax_c.text(101.5, y, f"n={total:,}" if total else "n=0",
-                      va="center", ha="left", fontsize=10, color=MUTED)
+                      va="center", ha="left", fontsize=9, color=MUTED)
 
     ax_c.set_xlim(0, 124)
     ax_c.set_ylim(group_centers[-1] + 0.62, -0.72)
@@ -525,20 +526,30 @@ def _annotate_small_segments(ax, pos, small, total, *, half_width=0.28, show_cou
     """Label small nonzero stack segments cleanly beside a vertical bar."""
     if not small:
         return
-    step = 11.0 if show_count else 9.0
+    step = 11.0 if show_count else 8.5
     label_heights = []
-    for _, _, center in small:
+    for item in small:
+        center = item[2]
         label_heights.append(max(center, label_heights[-1] + step if label_heights else 8.0))
     ceiling = 93.0
-    for (count, color, center), y_text in reversed(list(zip(small, label_heights))):
+    for item, y_text in reversed(list(zip(small, label_heights))):
+        count, color, center = item[:3]
+        prefix = item[3] if len(item) > 3 else None
         y_text = min(y_text, ceiling)
-        text = f"{format_pct(count, total)}\n(n={count:,})" if show_count else format_pct(count, total)
+        pct = format_pct(count, total)
+        if show_count:
+            text = f"{pct}\n(n={count:,})"
+        elif prefix:
+            text = f"{prefix}\n{pct}"
+        else:
+            text = pct
         ax.annotate(
             text,
             xy=(pos + half_width, center),
-            xytext=(pos + half_width + 0.08, y_text),
-            ha="left", va="center", color=INK, fontsize=8.5 if show_count else 10, fontweight="bold",
-            linespacing=1.1,
+            xytext=(pos + half_width + 0.07, y_text),
+            ha="left", va="center", color=color if prefix else INK,
+            fontsize=8.0 if prefix else 8.5, fontweight="bold",
+            linespacing=1.05,
             arrowprops={"arrowstyle": "-", "color": color, "linewidth": 1.0},
         )
         ceiling = y_text - step
@@ -587,7 +598,7 @@ def _plot_trend_series(ax, bins, rate_key, fit, *, color, label, marker="o"):
 
 
 def plot_figure_2_temporal(overall_trends, output):
-    """Quarterly rates by dataset with the equal-weight OLS trend."""
+    """Quarterly observed edit rates by dataset."""
     sources = _ordered_sources(overall_trends)
     fig, axes = plt.subplots(len(sources), 1, figsize=(7.4, 2.55 * len(sources) + 0.65),
                              sharex=False, sharey=True, squeeze=False, layout="constrained")
@@ -599,8 +610,7 @@ def plot_figure_2_temporal(overall_trends, output):
     for idx, (ax, source) in enumerate(zip(axes[:, 0], sources)):
         series = overall_trends[source]
         for key, color, label, marker in specs:
-            fit = series["fit"] if key == "rate" else None
-            _plot_trend_series(ax, series["bins"], key, fit, color=color, label=label, marker=marker)
+            _plot_trend_series(ax, series["bins"], key, None, color=color, label=label, marker=marker)
         timestamp = "edit date" if source == "agh" else "shifted acquisition date"
         ax.set_title(f"{chr(65 + idx)}   {SOURCE_NAMES[source]} ({timestamp})",
                      loc="left", fontsize=11.5, fontweight="bold", pad=8)
@@ -616,9 +626,8 @@ def plot_figure_2_temporal(overall_trends, output):
     axes[-1, 0].set_xlabel("Calendar year")
     handles = [Line2D([], [], color=c, marker=m, markersize=5, linewidth=1.6, label=label)
                for _, c, label, m in specs]
-    handles.append(Line2D([], [], color=INK, linestyle="--", linewidth=1.8, label="OLS trend (95% CI)"))
-    fig.legend(handles=handles, loc="outside upper center", ncol=4, frameon=False,
-               fontsize=10, columnspacing=1.2)
+    fig.legend(handles=handles, loc="outside upper center", ncol=3, frameon=False,
+               fontsize=10, columnspacing=1.4)
     save_figure(fig, output)
 
 
@@ -689,13 +698,14 @@ def plot_figure_statements(terms_stats, output, *, top_n=15):
         return sum(rates) / len(rates) if rates else -1.0
 
     ranked.sort(key=lambda t: (-_mean_edit_rate(t), t))
-    fig, axes = plt.subplots(1, 3, figsize=(7.6, max(4.6, 0.36 * len(ranked) + 1.1)),
+    fig, axes = plt.subplots(1, 3, figsize=(7.8, max(4.6, 0.36 * len(ranked) + 1.1)),
                              sharey=True, layout="constrained")
+    fig.get_layout_engine().set(w_pad=0.06, wspace=0.06)
     markers = {"agh": "o", "heedb_old": "s"}
     panels = (
-        ("edit_rate", "A   Statement edited", "Pairs mentioning term (%)"),
-        ("ppv", "B   Statement retained", "Automated mentions (%)"),
-        ("llm_factual_of_decisive", "C   Factual label", "Decisive edits (%)"),
+        ("edit_rate", "A   Edit rate", "Mentioning pairs (%)"),
+        ("ppv", "B   Automated PPV", "Automated mentions (%)"),
+        ("llm_factual_of_decisive", "C   Factual share", "Decisive edits (%)"),
     )
     for ax, (metric_key, title, xlabel) in zip(axes, panels):
         for row in range(len(ranked)):
@@ -711,10 +721,11 @@ def plot_figure_statements(terms_stats, output, *, top_n=15):
                           color=SOURCE_COLORS[source], linewidth=1.6, zorder=3)
                 ax.plot(100 * ci["rate"], y, markers[source], ms=5.8,
                         color=SOURCE_COLORS[source], zorder=4)
-        ax.set(xlim=(-4, 104), xticks=(0, 50, 100), xlabel=xlabel)
+        ax.set(xlim=(-4, 104), xticks=(0, 50, 100))
+        ax.set_xlabel(xlabel, fontsize=9.5)
         ax.set_xticks((25, 75), minor=True)
         ax.xaxis.set_major_formatter(PercentFormatter())
-        ax.set_title(title, loc="left", fontsize=11, fontweight="bold", pad=8)
+        ax.set_title(title, loc="left", fontsize=10.5, fontweight="bold", pad=8)
         clean_ax(ax, axis="x")
         ax.grid(axis="x", which="minor", color=GRID, linewidth=0.5, linestyle=":")
 
@@ -1439,8 +1450,8 @@ def time_plots(counts, sources, selections, output, *, also_pdf=True, tables_onl
         "method": {
             "bin": "calendar quarter",
             "min_n": MIN_N,
-            "primary_fit": "equal-weight OLS of quarterly rates",
-            "sensitivity_fit": "volume-weighted least squares (WLS) with Newey-West HAC SEs (Bartlett kernel)",
+            "primary_fit": "volume-weighted least squares (WLS) with Newey-West HAC SEs (Bartlett kernel)",
+            "sensitivity_fit": "equal-weight OLS of quarterly rates",
             "slope_unit": "percentage points per year",
             "confidence_level": 1.0 - ALPHA,
             "two_sided_alpha": ALPHA,
