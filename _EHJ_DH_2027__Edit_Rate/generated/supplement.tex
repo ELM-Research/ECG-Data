@@ -47,17 +47,17 @@ HEEDB & Uncertain & 1,200,180 & 3,723,281 & 1 (<0.1\%, 0.0--<0.1) \\
 \begin{tabular}{@{}lcccccc@{}}\toprule
 Dataset & Series & Quarters & Pairs & WLS-HAC (primary) & OLS (sensitivity) & DW \\
 \midrule
-AGH & Any edit & 101 & 2,840,773 & \shortstack{\(-0.48\) (\(-0.88\) to \(-0.08\)) \\ \(\mathit{P} = 0.02\)} & \shortstack{\(-0.23\) (\(-0.41\) to \(-0.05\)) \\ \(\mathit{P} = 0.01\)} & 0.22 \\[4pt]
-AGH & Factual rate & 101 & 2,840,773 & \shortstack{\(-0.60\) (\(-0.82\) to \(-0.39\)) \\ \(\mathit{P} < 0.0001\)} & \shortstack{\(-0.48\) (\(-0.59\) to \(-0.37\)) \\ \(\mathit{P} < 0.0001\)} & 0.34 \\[4pt]
-AGH & Preferential rate & 101 & 2,840,773 & \shortstack{\(+0.12\) (\(-0.12\) to \(+0.37\)) \\ \(\mathit{P} = 0.33\)} & \shortstack{\(+0.25\) (\(+0.10\) to \(+0.39\)) \\ \(\mathit{P} = 0.001\)} & 0.23 \\[4pt]
-AGH & Factual share & 101 & 1,081,033 & \shortstack{\(-0.61\) (\(-1.12\) to \(-0.11\)) \\ \(\mathit{P} = 0.02\)} & \shortstack{\(-0.65\) (\(-0.94\) to \(-0.36\)) \\ \(\mathit{P} < 0.0001\)} & 0.24 \\[4pt]
-HEEDB & Any edit & 173 & 9,368,438 & \shortstack{\(-0.91\) (\(-1.29\) to \(-0.52\)) \\ \(\mathit{P} < 0.0001\)} & \shortstack{\(-1.47\) (\(-1.61\) to \(-1.33\)) \\ \(\mathit{P} < 0.0001\)} & 0.01 \\[4pt]
-HEEDB & Factual rate & 173 & 9,368,438 & \shortstack{\(-0.89\) (\(-1.24\) to \(-0.54\)) \\ \(\mathit{P} < 0.0001\)} & \shortstack{\(-1.42\) (\(-1.55\) to \(-1.29\)) \\ \(\mathit{P} < 0.0001\)} & 0.01 \\[4pt]
-HEEDB & Preferential rate & 173 & 9,368,438 & \shortstack{\(-0.02\) (\(-0.06\) to \(+0.03\)) \\ \(\mathit{P} = 0.39\)} & \shortstack{\(-0.05\) (\(-0.06\) to \(-0.04\)) \\ \(\mathit{P} < 0.0001\)} & 0.10 \\[4pt]
-HEEDB & Factual share & 173 & 3,724,283 & \shortstack{\(-0.12\) (\(-0.16\) to \(-0.08\)) \\ \(\mathit{P} < 0.0001\)} & \shortstack{\(-0.13\) (\(-0.14\) to \(-0.12\)) \\ \(\mathit{P} < 0.0001\)} & 0.22 \\[4pt]
+AGH & Any edit & 101 & 2,840,773 & \shortstack{\(-0.48\) (\(-0.88\) to \(-0.08\)) \\ \(\mathit{P} = 0.02\)} & \(-0.23\) & 0.22 \\[4pt]
+AGH & Factual rate & 101 & 2,840,773 & \shortstack{\(-0.60\) (\(-0.82\) to \(-0.39\)) \\ \(\mathit{P} < 0.0001\)} & \(-0.48\) & 0.34 \\[4pt]
+AGH & Preferential rate & 101 & 2,840,773 & \shortstack{\(+0.12\) (\(-0.12\) to \(+0.37\)) \\ \(\mathit{P} = 0.33\)} & \(+0.25\) & 0.23 \\[4pt]
+AGH & Factual share & 101 & 1,081,033 & \shortstack{\(-0.61\) (\(-1.12\) to \(-0.11\)) \\ \(\mathit{P} = 0.02\)} & \(-0.65\) & 0.24 \\[4pt]
+HEEDB & Any edit & 173 & 9,368,438 & \shortstack{\(-0.91\) (\(-1.29\) to \(-0.52\)) \\ \(\mathit{P} < 0.0001\)} & \(-1.47\) & 0.01 \\[4pt]
+HEEDB & Factual rate & 173 & 9,368,438 & \shortstack{\(-0.89\) (\(-1.24\) to \(-0.54\)) \\ \(\mathit{P} < 0.0001\)} & \(-1.42\) & 0.01 \\[4pt]
+HEEDB & Preferential rate & 173 & 9,368,438 & \shortstack{\(-0.02\) (\(-0.06\) to \(+0.03\)) \\ \(\mathit{P} = 0.39\)} & \(-0.05\) & 0.10 \\[4pt]
+HEEDB & Factual share & 173 & 3,724,283 & \shortstack{\(-0.12\) (\(-0.16\) to \(-0.08\)) \\ \(\mathit{P} < 0.0001\)} & \(-0.13\) & 0.22 \\[4pt]
 \bottomrule\end{tabular}
 \par\smallskip
-\begin{minipage}{\linewidth}\footnotesize Slopes are exploratory average rates of change in percentage points per year with 95\% confidence intervals and two-sided \(P\)-values. WLS weights by the quarterly denominator and uses Newey--West HAC standard errors. OLS gives each quarter equal weight. DW denotes the Durbin--Watson statistic of WLS residuals; low values indicate non-linearity and residual serial autocorrelation.\end{minipage}
+\begin{minipage}{\linewidth}\footnotesize Slopes give the average change in percentage points per year. WLS weights by quarterly denominator. Its 95\% confidence intervals and two-sided \(P\)-values use Newey--West HAC standard errors. The OLS slope gives each quarter equal weight. DW is the Durbin--Watson statistic of WLS residuals. Values near zero indicate positive serial autocorrelation.\end{minipage}
 \end{table}
 
 Supplementary Data S1 (\texttt{statement\_results.csv}) gives counts and percentages for all 69 statements. Edit rates use pairs mentioning the statement in either report. Positive predictive value uses pairs mentioning the statement in the automated report. Factual shares use changed pairs classified as factual or preferential. Empty cells indicate an undefined estimate. CI denotes a 95\% confidence interval. Cohort analyses used Python 3.11.14, NumPy 2.4.6, and SciPy 1.17.1.

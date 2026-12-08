@@ -69,6 +69,11 @@ def _cell(ci):
     return f"{ci['k']:,} ({_interval(ci)})" if ci["n"] else "0 (undefined)"
 
 
+def _count_pct(k, n):
+    pct = format_pct(k, n).replace("%", r"\%")
+    return f"{k:,}/{n:,} ({pct})"
+
+
 def _prose_ci(ci):
     if not ci["n"]:
         return "0/0 (undefined)"
@@ -174,10 +179,8 @@ def cohort_text(stats, trends, *, has_statements):
     sources = list(SOURCE_NAMES)
     edit_cis = [overall[s]["edit_rate"] for s in sources]
     opening = (
-        rf"After preprocessing, {overall[sources[0]]['included_reports']:,} report pairs remained in "
-        rf"{SOURCE_NAMES[sources[0]]} and {overall[sources[1]]['included_reports']:,} in {SOURCE_NAMES[sources[1]]} "
-        rf"(Table~\ref{{tab:cohort}}). Physicians modified {_prose_ci(edit_cis[0])} of retained pairs in "
-        rf"{SOURCE_NAMES[sources[0]]} and {_prose_ci(edit_cis[1])} in {SOURCE_NAMES[sources[1]]}."
+        rf"Physicians edited {_prose_ci(edit_cis[0])} of retained report pairs in {SOURCE_NAMES[sources[0]]} "
+        rf"and {_prose_ci(edit_cis[1])} in {SOURCE_NAMES[sources[1]]} (Table~\ref{{tab:cohort}})."
     )
     diff = stats["dataset_comparisons"]["edit_rate"]
     if diff["diff_pp"] is not None:
@@ -187,8 +190,8 @@ def cohort_text(stats, trends, *, has_statements):
         )
         if diff["risk_ratio"] is not None:
             opening += (
-                f", corresponding to a rate ratio of {diff['risk_ratio']:.2f} "
-                rf"(95\% CI {diff['rr_ci_low']:.2f} to {diff['rr_ci_high']:.2f})"
+                f", corresponding to a rate ratio of {diff['risk_ratio']:.3f} "
+                rf"(95\% CI {diff['rr_ci_low']:.3f} to {diff['rr_ci_high']:.3f})"
             )
         opening += "."
     text.append(opening)
@@ -215,13 +218,13 @@ def cohort_text(stats, trends, *, has_statements):
             linked = clusters.get(s) or {}
             er = linked.get("edit_rate") or {}
             if er.get("n"):
+                rate = format_pct(er["k"], er["n"]).replace("%", r"\%")
                 parts.append(
-                    f"{er['n']:,}/{overall[s]['included_reports']:,} retained pairs across {er['patients']:,} patients in {name}"
+                    f"{er['n']:,}/{overall[s]['included_reports']:,} retained pairs across {er['patients']:,} patients in {name} (edit rate {rate})"
                 )
         text.append(
             "Patient-clustered sensitivity analyses linked " + " and ".join(parts)
-            + "; point estimates and 95\\% intervals accounting for repeated ECGs within patients were nearly identical "
-              "(Supplementary Table~S3)."
+            + " (Supplementary Table~S3)."
         )
 
     figures.append(_figure(
@@ -251,41 +254,6 @@ def cohort_text(stats, trends, *, has_statements):
             r" Figure~\ref{fig:statement_highlights} highlights literal edit rates and automated-report PPV "
             f"for the {len(top_terms)} most frequently edited statements."
         )
-        decisive_rates = {
-            t: {s: stats["terms"][s][t]["llm_factual_of_decisive"] for s in sources}
-            for t in top_terms
-        }
-        eligible_terms = [
-            t for t, by_s in decisive_rates.items()
-            if any(ci["rate"] is not None for ci in by_s.values())
-        ]
-        above_99 = [
-            t for t in eligible_terms
-            if all(ci["rate"] >= 0.99 for ci in decisive_rates[t].values() if ci["rate"] is not None)
-        ]
-        lowest_term = min(
-            eligible_terms,
-            key=lambda t: min(ci["rate"] for ci in decisive_rates[t].values() if ci["rate"] is not None),
-            default=None,
-        )
-        if lowest_term is not None:
-            if len(above_99) == len(eligible_terms):
-                cat_sentence += (
-                    f" Across all {len(eligible_terms)} statements, report-level factual shares among decisive "
-                    r"changed pairs exceeded 99\% in both datasets."
-                )
-            elif above_99:
-                low_parts = [
-                    rf"{format_pct(ci['k'], ci['n']).removesuffix('%')}\% in {SOURCE_NAMES[s]}"
-                    for s, ci in decisive_rates[lowest_term].items()
-                    if ci["n"]
-                ]
-                noun = "statement" if len(above_99) == 1 else "statements"
-                cat_sentence += (
-                    f" Across these {len(eligible_terms)} statements, report-level factual shares among decisive "
-                    rf"changed pairs exceeded 99\% in both datasets for {len(above_99)} {noun} "
-                    f"(lowest: {lowest_term}, {' and '.join(low_parts)})."
-                )
     cat_sentence += " Supplementary Data~S1 gives metrics for all 69 predefined statements."
     text.append(cat_sentence)
 
@@ -293,10 +261,16 @@ def cohort_text(stats, trends, *, has_statements):
         other = stats["clinical_categories"][source][OTHER_CATEGORY]
         share = other["share_of_all_edits"]
         other_fact = other["llm_categories"]["factual"]
-        sentence = f"In {name}, {_prose_ci(share)} of edited pairs involved only statements outside the predefined list"
-        if other_fact["n"]:
-            sentence += f", of which {_prose_ci(other_fact)} of classified pairs were labelled factual"
-        text.append(sentence + ".")
+        sentence = (f"In {name}, {_count_pct(share['k'], share['n'])} of edited pairs had changes "
+                    "confined to statements outside the predefined list.")
+        all_fact = overall[source]["llm_categories"]["factual"]
+        listed_k = all_fact["k"] - other_fact["k"]
+        listed_n = all_fact["n"] - other_fact["n"]
+        if other_fact["n"] and listed_n:
+            sentence += (f" The model labelled {_count_pct(other_fact['k'], other_fact['n'])} of classified edits "
+                         f"in this group as factual, compared with {_count_pct(listed_k, listed_n)} "
+                         "when a predefined statement changed.")
+        text.append(sentence)
 
     figures.append(_figure(
         "clinical_categories",
@@ -356,8 +330,8 @@ def cohort_text(stats, trends, *, has_statements):
         closing = r"Figure~\ref{fig:quarterly_edits} shows the observed quarterly trajectories"
         if dw_parts:
             closing += (
-                ", which were non-linear with strong serial autocorrelation "
-                f"(Durbin--Watson {' and '.join(dw_parts)})"
+                ". The linear models had residual Durbin--Watson statistics of "
+                f"{' and '.join(dw_parts)}"
             )
         closing += "."
         if any(series["fit"] for series in trends["overall"].values()):
@@ -464,7 +438,7 @@ def supplement_text(stats, trends, *, has_agreement_fig=False):
                 f"{fit['bins']:,}",
                 f"{fit['total_n']:,}",
                 _fmt_slope_cell(wls),
-                _fmt_slope_cell(fit),
+                _signed(fit["slope_pp_per_year"], always_sign=True),
                 dw,
             ))
     if trend_rows:
@@ -473,10 +447,10 @@ def supplement_text(stats, trends, *, has_agreement_fig=False):
             "tab:s-trends",
             ["Dataset", "Series", "Quarters", "Pairs", "WLS-HAC (primary)", "OLS (sensitivity)", "DW"],
             trend_rows,
-            r"Slopes are exploratory average rates of change in percentage points per year with 95\% confidence intervals "
-            r"and two-sided \(P\)-values. WLS weights by the quarterly denominator and uses Newey--West HAC standard errors. "
-            "OLS gives each quarter equal weight. DW denotes the Durbin--Watson statistic of WLS residuals; low values "
-            "indicate non-linearity and residual serial autocorrelation.",
+            r"Slopes give the average change in percentage points per year. WLS weights by quarterly denominator. "
+            r"Its 95\% confidence intervals and two-sided \(P\)-values use Newey--West HAC standard errors. "
+            "The OLS slope gives each quarter equal weight. DW is the Durbin--Watson statistic of WLS residuals. "
+            "Values near zero indicate positive serial autocorrelation.",
             size=r"\footnotesize\setlength{\tabcolsep}{4pt}",
         )
 
@@ -569,10 +543,13 @@ def validation_text(paths, run_ids):
     agree = cons["three_category_agreement"]
     mc = cons["binary_factual_all"]["mcnemar"]
 
+    terms = {term for group in TERMS.values() for term in group}
+    listed = sum(not terms.isdisjoint((*r["added"], *r["deleted"])) for r in reviews[0]["records"])
     text = [
         r"\subsection*{Physician agreement}",
         f"Of {ov['n_pairs']} sampled pairs, {ov['n_complete_physicians']} had all three physician ratings. "
-        f"Of these, {ov['n_no_consensus']} had three different labels and {ov['n_consensus']} had a majority label.",
+        f"Of these, {ov['n_no_consensus']} had three different labels and {ov['n_consensus']} had a majority label. "
+        f"At least one predefined statement changed in {listed}/{ov['n_pairs']} sampled pairs.",
     ]
     for label, rate, k_name, k_item, ac1_item in (
         ("All three physicians agreed", phys["unanimous_agreement"], "Fleiss'", phys["fleiss_kappa"], phys["gwet_ac1"]),

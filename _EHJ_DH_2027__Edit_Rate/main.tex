@@ -47,7 +47,7 @@
 \affil[2]{Cardiovascular Institute, Allegheny General Hospital, Pittsburgh, USA}
 \affil[3]{UPMC Heart and Vascular Institute, UPMC, Pittsburgh, USA}
 \affil[4]{Division of Cardiology, University of Colorado Anschutz, Aurora, USA}
-\date{Submitted to \textit{European Heart Journal - Digital Health}}
+\date{\textit{European Heart Journal - Digital Health}}
 
 \newcommand{\AGHRetained}{2,840,775}
 \newcommand{\HEEDBRetained}{9,368,447}
@@ -61,20 +61,22 @@
 \noindent\rule{\linewidth}{0.4pt}
 
 \begin{abstract}
-\noindent{\textbf{Aims}} \\
-\textbf{Methods and Results}\\
-\textbf{Conclusion}
+\noindent\textbf{Aims} To distinguish physician edits that change the meaning of an automated electrocardiogram report from edits that preserve its meaning.
+
+\noindent\textbf{Methods and Results} We compared acquisition-time software reports with physician-reviewed reports in two retrospective archives. A large language model classified edited pairs using report text alone. Physicians edited 1,081,033 of 2,840,775 retained pairs (38.1\%) at Allegheny General Hospital and 3,724,288 of 9,368,447 (39.8\%) in the Harvard-Emory archive. The model labelled 82.0\% and 90.4\% of these edits, respectively, as changing at least one clinical finding or its interpretation. In both archives, this proportion was lower when edits were confined to statements outside a predefined list of 69 diagnostic terms. Physician agreement with the model is pending.
+
+\noindent\textbf{Conclusion} Similar overall edit rates concealed differences in the proportions of edits the model classified as changing clinical meaning. The analysis measures differences between reports and does not establish diagnostic accuracy.
 \end{abstract}
 
 \noindent\textbf{Keywords:}\ Cardiac Electrophysiology,
-ECG Interpretation, Large Language Model, Physician Burden, Human-Computer Interaction.
+ECG Interpretation, Large Language Model, Automated Interpretation, Human-Computer Interaction.
 
 \noindent\rule{\linewidth}{0.4pt}
 
 \section{Introduction}
-Electrocardiograms (ECGs) are widely used in cardiovascular health assessment, with an estimated 300 million recorded worldwide each year.\supercite{zhu_2020_automatic} In hospitals, rule-based automated interpretation systems support this workload by applying predefined diagnostic criteria to output preliminary reports.\supercite{marquette12sl,philips2022doc} These reports require physician review, during which diagnostic statements may be added, removed, or both. Previous studies have quantified the frequency of physician edits to automated ECG interpretations through literal textual differences between reports and changes in predefined diagnostic terms.\supercite{ouyang_factors,kashou2021artificial,POON2005235} These comparisons provide an explicit measure of editing frequency and a benchmark for developing future automated interpretation systems. However, they do not, by themselves, distinguish changes in diagnostic meaning from differences in wording or reporting preferences. It therefore remains unclear how often an edit changes what the report says about the ECG.
+Electrocardiograms (ECGs) are widely used in cardiovascular health assessment, with an estimated 300 million recorded worldwide each year.\supercite{zhu_2020_automatic} In hospitals, rule-based automated interpretation systems support this workload by applying predefined diagnostic criteria to output preliminary reports.\supercite{marquette12sl,philips2022doc} These reports require physician review, during which diagnostic statements may be added, removed, or both. Previous studies have measured changes in predefined diagnostic terms and rhythm statements, and cardiologists have assessed whether automated interpretations require major edits.\supercite{ouyang_factors,kashou2021artificial,POON2005235} A literal comparison can quantify editing at scale, but a reworded finding and a new diagnosis both count as edits.
 
-ECG interpretation is nuanced, and physician edits may reflect reporting preferences, differences in clinical interpretation, or both. In this study, we define \textit{preferential edits} as changes to wording or formatting that preserve the clinical findings and their interpretation. We define \textit{factual edits} as changes that alter at least one clinical finding or its interpretation. We estimate how often edits change clinical meaning in two ECG archives and assess physician agreement with the LLM’s classifications in a blinded review sample.
+ECG interpretation is nuanced, and physician edits may reflect reporting preferences, differences in clinical interpretation, or both. In this study, we define \textit{preferential edits} as changes to wording or formatting that preserve the clinical findings and their interpretation. We define \textit{factual edits} as changes that alter at least one clinical finding or its interpretation. We estimate how often a large language model (LLM) classifies edits as changing clinical meaning in two ECG archives. The physician review protocol assesses agreement with these classifications in a blinded sample.
 
 
 
@@ -83,7 +85,9 @@ ECG interpretation is nuanced, and physician edits may reflect reporting prefere
 \subsection{Study Population}
 This retrospective, multicentre observational study includes ECGs from two dataset sources: (1) Allegheny General
 Hospital (AGH) and (2) the Harvard-Emory ECG Database
-(HEEDB).\supercite{koscova2026harvard} The AGH input archive contains 3,165,315 ECGs recorded from 1992 to 2024. The preprocessed HEEDB extract submitted to the edit analysis contains 9,424,150 report pairs. HEEDB stores acquisition-time software and physician statements as diagnostic codes. The extraction pipeline maps these codes to dictionary text and requires a matched reprocessed version-24 record. Only the acquisition-time software statements enter the comparison. We compare the original unreviewed reports generated at ECG acquisition by the GE Marquette™ 12SL\supercite{marquette12sl} rule-based ECG interpretation algorithm with the corresponding physician-reviewed reports.
+(HEEDB).\supercite{koscova2026harvard} The AGH input archive contains 3,165,315 report pairs. All but four recorded acquisition dates fall in 1997--2022. The preprocessed HEEDB extract submitted to the edit analysis contains 9,424,150 report pairs. HEEDB stores acquisition-time software and physician statements as diagnostic codes. The extraction pipeline maps these codes to dictionary text and requires a matched reprocessed version-24 record. Only the acquisition-time software statements enter the comparison. We compare the original unreviewed reports generated at ECG acquisition by the GE Marquette™ 12SL\supercite{marquette12sl} rule-based ECG interpretation algorithm with the corresponding physician-reviewed reports.
+
+{[Specify ethics approval or exemption for each cohort, including the review body and reference number where applicable.]}
 
 \subsection{Data Preprocessing}
 We define a \textit{report} as an ordered list of \textit{diagnostic statements}, with each statement corresponding to one item in the list. We apply the same preprocessing procedure separately to each unreviewed report and its corresponding physician-reviewed report.
@@ -129,7 +133,7 @@ The statement-specific edit rate is the number of pairs in which the statement i
 We calculate positive predictive value (PPV) for each diagnostic statement using the physician-reviewed report as the reference. Among pairs containing the exact preprocessed statement in the unreviewed report, PPV is the proportion that also contain it in the physician-reviewed report. This calculation includes unchanged report pairs. PPV is undefined when the statement is absent from all preprocessed unreviewed reports.
 
 \subsection{Quarterly Edit Rates}
-We use the report edit date for AGH and the de-identified ECG acquisition time for HEEDB. HEEDB shifts dates for privacy, so a recording can fall in a different quarter from its original acquisition.\supercite{koscova2026harvard} We exclude pairs without the relevant timestamp from the quarterly analyses and retain only AGH edit dates before 1 January 2030. We calculate quarterly overall, factual, and preferential edit rates, and the factual share of classified edits, for calendar quarters with at least five eligible pairs; for quarterly factual and preferential edit rates, pairs with skipped LLM responses are excluded from the denominator. Because quarterly ECG volumes vary across decades and consecutive quarters are serially correlated, we summarize exploratory average linear trends separately for each dataset using volume-weighted least squares (WLS) with Newey--West heteroscedasticity- and autocorrelation-consistent (HAC) standard errors,\supercite{newey_west} with equal-weight ordinary least-squares (OLS) regression as a sensitivity analysis. Model details are given in Supplementary Section~S1.3. We report the numbers of included pairs and quarters and the slope in percentage points per year, with a 95\% confidence interval and \(P\)-value.
+We use the report edit date for AGH and the de-identified ECG acquisition time for HEEDB. HEEDB shifts dates for privacy, so a recording can fall in a different quarter from its original acquisition.\supercite{koscova2026harvard} We exclude pairs without the relevant timestamp from the quarterly analyses and retain only AGH edit dates before 1 January 2030. We calculate quarterly overall, factual, and preferential edit rates, and the factual share of classified edits, for calendar quarters with at least five eligible pairs; for quarterly factual and preferential edit rates, pairs with skipped LLM responses are excluded from the denominator. Because quarterly ECG volumes vary across decades and consecutive quarters are serially correlated, we summarize exploratory average linear trends separately for each dataset using volume-weighted least squares (WLS) with Newey--West heteroscedasticity- and autocorrelation-consistent (HAC) standard errors,\supercite{newey_west} and compare the slope with an equal-weight ordinary least-squares (OLS) estimate to assess sensitivity to quarterly volume. Model details are given in Supplementary Section~S1.3. We report the numbers of included pairs and quarters and slopes in percentage points per year. Confidence intervals and trend tests use the WLS model.
 
 \subsection{LLM-Assisted Characterization of Edits}
 We use Qwen3.8-27B\footnote{\url{https://huggingface.co/Qwen/Qwen3.8-27B}}, a large language model (LLM), to characterize differences between unreviewed and physician-reviewed reports. Only report pairs identified as edited (\S\ref{subsec-edit-rate}) are submitted to the LLM. For each edited pair, we provide the preprocessed unreviewed report and its corresponding physician-reviewed report as two lists of diagnostic statements. Both runs used SGLang at temperature zero, with a maximum of 1,024 output tokens and up to three attempts per edited pair. The LLM receives report text only, without ECG waveforms or other patient information. We instruct the model to compare the reports as a whole, interpreting individual fragments in context and using the physician-reviewed report as the comparison reference, termed the ``gold standard'' in the prompt. The model assigns one of three mutually exclusive categories.
@@ -140,7 +144,7 @@ We use Qwen3.8-27B\footnote{\url{https://huggingface.co/Qwen/Qwen3.8-27B}}, a la
 
     \item \textit{Uncertain}: the supplied reports do not provide enough information to determine whether a difference is preferential or factual.
 \end{itemize}
-Each report pair receives one category, regardless of the number of statements added or removed. If any difference is clearly factual, the pair is classified as factual, even if other differences are preferential or uncertain. We request a JSON response with two fields, \texttt{category} and \texttt{explanation}. The explanation is 3--5 sentences and cites the relevant report text.
+Each report pair receives one category, regardless of the number of statements added or removed. If any difference is clearly factual, the pair is classified as factual, even if other differences are preferential or uncertain. We request a JSON response with two fields, \texttt{category} and \texttt{explanation}. The prompt requests a 3--5 sentence explanation citing the relevant report text.
 
 These categories describe changes in clinical meaning and do not establish which report is clinically correct. In particular, a factual classification does not confirm that the unreviewed report contains a clinical error.
 
@@ -160,20 +164,29 @@ Quarterly trends are exploratory. Slope tests are two-sided with nominal \(\alph
 \InputIfFileExists{generated/results.tex}{}{}
 
 \section{Discussion}
-{[Interpret findings; address limitations.]}
+In both archives, physicians edited about two in five automated reports. The type of edit helped distinguish the model’s classifications. When statements were both added and deleted, the model labelled nearly all pairs factual. Deletions alone had a larger preferential share. A literal deletion can therefore represent either a change in the interpretation or a reporting preference.
+
+The 69 predefined statements captured a subset of physician edits. The model labelled most edits confined to other statements as factual, although less often than when a listed statement changed. All 300 pairs in the prepared physician review sample changed a listed statement. Agreement in this sample cannot establish how reliably the model classifies edits confined to other statements.
+
+The model compares report text alone. A factual label can arise from any finding in a pair, and the physician-reviewed report can itself contain errors. Exact statement matching is sensitive to rewording and to how the archive represents diagnostic text. Differences in case mix, reporting conventions and software versions could contribute to differences between archives or over time. The quarterly data do not isolate these effects.
 
 \section{Conclusion}
-{[State the main conclusion and recommendations.]}
+The model classified most physician edits as changing clinical meaning in both archives. The proportion varied with the statements involved. Physician review is needed to assess the reliability of these labels.
 
 \section*{Data availability}
 {[Specify access conditions for AGH and HEEDB datasets and code repository availability.]}
 
-\section*{Conflict of interest}
-The authors declare that they have no conflict of interest.
+\section*{Consent}
+{[Specify the applicable consent or waiver for each cohort.]}
+
+\section*{Funding}
+{[Confirm funding sources and grant numbers, or state that there was no funding.]}
 
 \section*{Acknowledgements}
-OpenAI Codex assisted with writing the statistical analysis and plotting code and drafting the associated methods, results text, and figure captions.
-{[Funding sources and acknowledgements.]}
+OpenAI Codex assisted with the statistical analysis and plotting code and the drafting and revision of manuscript text and figure captions.
+
+\section*{Conflict of interest}
+The authors declare that they have no conflict of interest.
 
 \printbibliography[title={References}]
 \InputIfFileExists{generated/displays.tex}{}{}

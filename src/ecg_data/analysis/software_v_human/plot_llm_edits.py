@@ -401,6 +401,7 @@ def plot_figure_1_overall(stats_payload, output):
     # Panel A: Literal report edit types (100% stack over all retained reports).
     positions = np.arange(len(sources)) * 1.15
     bar_w = 0.48
+    min_inside_height = 12  # Percent of a vertical stack needed for label clearance.
     change_rows = [(key, CHANGE_NAMES[key], CHANGE_COLORS[key]) for key in CHANGES]
     for pos, source in zip(positions, sources):
         item = overall[source]
@@ -411,7 +412,7 @@ def plot_figure_1_overall(stats_payload, output):
             count = item["change_types"][key]["k"]
             height = 100.0 * count / total if total else 0.0
             ax_a.bar(pos, height, bar_w, bottom=bottom, color=color, edgecolor="white", linewidth=0.9)
-            if height >= 9.0:
+            if height >= min_inside_height:
                 text_color = INK if key == "unchanged" else "white"
                 ax_a.text(pos, bottom + height / 2.0, format_pct(count, total),
                           ha="center", va="center", color=text_color, fontsize=7.5)
@@ -445,7 +446,7 @@ def plot_figure_1_overall(stats_payload, output):
             count = item["llm_categories"][key]["k"]
             height = 100.0 * count / total if total else 0.0
             ax_b.bar(pos, height, bar_w, bottom=bottom, color=color, edgecolor="white", linewidth=0.9)
-            if height >= 9.0:
+            if height >= min_inside_height:
                 ax_b.text(pos, bottom + height / 2.0, format_pct(count, total),
                           ha="center", va="center", color="white", fontsize=7.5)
             elif count:
@@ -469,7 +470,7 @@ def plot_figure_1_overall(stats_payload, output):
 
     # Panel C: LLM categories stratified by literal edit type (horizontal 100% stacked bars).
     y_coords, y_labels, group_centers = [], [], []
-    bar_h = 0.34 if len(sources) > 1 else 0.48
+    bar_h = 0.40 if len(sources) > 1 else 0.48
     gap = 1.38 if len(sources) > 1 else 1.0
     for idx, change in enumerate(EDIT_CHANGES):
         base = idx * gap
