@@ -86,18 +86,27 @@ def _fmt_count_quantile(value):
     return f"{int(value):,}" if float(value).is_integer() else f"{value:,.1f}"
 
 
+def _signed(value, digits=2, *, always_sign=False):
+    spec = f"+.{digits}f" if always_sign else f".{digits}f"
+    text = f"{value:{spec}}"
+    return rf"\({text}\)" if text.startswith(("-", "+")) else text
+
+
 def _fmt_slope_cell(model):
     if not model or model.get("slope_pp_per_year") is None:
         return "---"
-    slope = f"{model['slope_pp_per_year']:+.2f}"
+    slope = _signed(model["slope_pp_per_year"], 2, always_sign=True)
     if model.get("ci_low") is None:
         return slope
+    lo = _signed(model["ci_low"], 2, always_sign=True)
+    hi = _signed(model["ci_high"], 2, always_sign=True)
     p = format_p(model["p_value"]).replace("P", r"\mathit{P}")
-    return rf"\shortstack{{{slope} ({model['ci_low']:+.2f} to {model['ci_high']:+.2f}) \\ \({p}\)}}"
+    return rf"\shortstack{{{slope} ({lo} to {hi}) \\ \({p}\)}}"
 
 
 def _row(*cells):
-    return " & ".join(map(str, cells)) + r" \\"
+    ending = r" \\[4pt]" if any(r"\shortstack" in str(c) for c in cells) else r" \\"
+    return " & ".join(map(str, cells)) + ending
 
 
 def _table(caption, label, headings, rows, note, *, size=r"\small"):
@@ -170,8 +179,8 @@ def cohort_text(stats, trends, *, has_statements):
     diff = stats["dataset_comparisons"]["edit_rate"]
     if diff["diff_pp"] is not None:
         opening += (
-            f" The unadjusted difference in edit rate (AGH minus HEEDB) was {diff['diff_pp']:.1f} "
-            rf"percentage points (95\% CI {diff['diff_pp_ci_low']:.1f} to {diff['diff_pp_ci_high']:.1f})"
+            f" The unadjusted difference in edit rate (AGH minus HEEDB) was {_signed(diff['diff_pp'], 1)} "
+            rf"percentage points (95\% CI {_signed(diff['diff_pp_ci_low'], 1)} to {_signed(diff['diff_pp_ci_high'], 1)})"
         )
         if diff["risk_ratio"] is not None:
             opening += (
@@ -188,10 +197,29 @@ def cohort_text(stats, trends, *, has_statements):
             rf"Among classified edits, the model labelled {_prose_ci(factual[0])} in {SOURCE_NAMES[sources[0]]} "
             rf"and {_prose_ci(factual[1])} in {SOURCE_NAMES[sources[1]]} as factual, and "
             rf"{_prose_ci(preferential[0])} and {_prose_ci(preferential[1])}, respectively, as preferential "
-            r"(Table~\ref{tab:cohort}, Figure~\ref{fig:overall_edits})."
+            r"(Table~\ref{tab:cohort}, Figure~\ref{fig:overall_edits}, Supplementary Table~S2)."
         )
     else:
-        text.append(r"Table~\ref{tab:cohort} and Figure~\ref{fig:overall_edits} summarize edit types and valid model labels.")
+        text.append(
+            r"Table~\ref{tab:cohort}, Figure~\ref{fig:overall_edits}, and Supplementary Table~S2 "
+            "summarize edit types and valid model labels."
+        )
+
+    has_clusters = any((clusters.get(s) or {}).get("edit_rate", {}).get("n") for s in SOURCE_NAMES)
+    if has_clusters:
+        parts = []
+        for s, name in SOURCE_NAMES.items():
+            linked = clusters.get(s) or {}
+            er = linked.get("edit_rate") or {}
+            if er.get("n"):
+                parts.append(
+                    f"{er['n']:,}/{overall[s]['included_reports']:,} retained pairs across {er['patients']:,} patients in {name}"
+                )
+        text.append(
+            "Patient-clustered sensitivity analyses linked " + " and ".join(parts)
+            + "; point estimates and 95\\% intervals accounting for repeated ECGs within patients were nearly identical "
+              "(Supplementary Table~S3)."
+        )
 
     figures.append(_figure(
         "overall_edits",
@@ -216,7 +244,7 @@ def cohort_text(stats, trends, *, has_statements):
     cat_sentence = r"Figure~\ref{fig:clinical_categories} compares literal edit rates and factual shares across the nine clinical categories."
     if has_statements:
         cat_sentence += r" Figure~\ref{fig:statement_highlights} highlights the most frequently edited individual statements, including automated-report PPV and factual share."
-    cat_sentence += " Supplementary Table~S2 gives model labels by literal edit type, and Supplementary Data~S1 gives metrics for all 69 predefined statements."
+    cat_sentence += " Supplementary Data~S1 gives metrics for all 69 predefined statements."
     text.append(cat_sentence)
 
     for source, name in SOURCE_NAMES.items():
@@ -256,33 +284,32 @@ def cohort_text(stats, trends, *, has_statements):
         coverage = trends["coverage"][source]
         used = [b for b in series["bins"] if b["used"]]
         dated = coverage.get("dated", 0)
-        text.append(
-            f"In {name}, {dated:,} of {overall[source]['included_reports']:,} retained pairs had a usable date. "
-            f"The quarterly analysis included {sum(b['n'] for b in used):,} pairs in {len(used)} quarters."
-        )
+        sentences = [
+            f"In {name}, {dated:,} of {overall[source]['included_reports']:,} retained pairs had a usable date, "
+            f"with {sum(b['n'] for b in used):,} pairs in {len(used)} eligible quarters."
+        ]
         fit = series["fit"]
         if fit:
-            for method, model in (("equal-weight (OLS)", fit), ("volume-weighted (WLS-HAC)", fit.get("wls_hac"))):
+            for method, model in (("volume-weighted (WLS-HAC)", fit.get("wls_hac")), ("equal-weight (OLS)", fit)):
                 if model and model.get("ci_low") is not None:
                     p = format_p(model["p_value"]).replace("P", r"\mathit{P}")
-                    text.append(
-                        f"The {method} slope for any edit in {name} was {model['slope_pp_per_year']:+.2f} percentage points per year "
-                        rf"(95\% CI {model['ci_low']:+.2f} to {model['ci_high']:+.2f}, \({p}\))."
+                    sentences.append(
+                        f"The {method} slope for any edit was {_signed(model['slope_pp_per_year'], 2, always_sign=True)} "
+                        rf"percentage points per year (95\% CI {_signed(model['ci_low'], 2, always_sign=True)} to "
+                        rf"{_signed(model['ci_high'], 2, always_sign=True)}, \({p}\))."
                     )
+        text.append(" ".join(sentences))
     if any(b["used"] for series in trends["overall"].values() for b in series["bins"]):
         sentence = r"Figure~\ref{fig:quarterly_edits} shows the observed quarterly rates."
         if any(series["fit"] for series in trends["overall"].values()):
-            has_clusters = any(block["edit_rate"]["n"] for block in clusters.values() if block)
             sentence += f" Supplementary Table~S{4 if has_clusters else 3} gives the temporal trend estimates."
         text.append(sentence)
         figures.append(_figure(
             "quarterly_edits",
             "Quarterly report edit rates by dataset. Any edit includes all retained, dated pairs in eligible quarters "
-            r"(\(n \ge 5\)). Factual and preferential rates exclude edited pairs without a valid model response. "
-            "The dashed line is the equal-weight OLS fit for any edit. Shading shows its "
-            r"pointwise 95\% confidence interval.",
+            r"(\(n \ge 5\)). Factual and preferential rates exclude edited pairs without a valid model response.",
             "Two-panel time-series chart showing AGH edit dates and HEEDB shifted acquisition dates, each plotting "
-            "quarterly percentages for any edit, factual edits, and preferential edits with a dashed trend line.",
+            "quarterly percentages for any edit, factual edits, and preferential edits.",
         ))
     return "\n\n".join(text), table, figures
 
@@ -293,7 +320,8 @@ def supplement_text(stats, trends, *, has_agreement_fig=False):
     for source, name in SOURCE_NAMES.items():
         overall = stats["overall"][source]
         reasons = [
-            f"{label.lower()} ({overall['input_status_counts'][key]:,})"
+            f"{label if label.startswith('ED') else label[0].lower() + label[1:]} "
+            f"({overall['input_status_counts'][key]:,})"
             for key, label in INPUT_NAMES.items()
             if overall["input_status_counts"][key]
         ]
@@ -372,19 +400,19 @@ def supplement_text(stats, trends, *, has_agreement_fig=False):
                 label,
                 f"{fit['bins']:,}",
                 f"{fit['total_n']:,}",
-                _fmt_slope_cell(fit),
                 _fmt_slope_cell(wls),
+                _fmt_slope_cell(fit),
                 dw,
             ))
     if trend_rows:
         table += "\n\n" + _table(
             "Quarterly temporal trend estimates (percentage points per year).",
             "tab:s-trends",
-            ["Dataset", "Series", "Quarters", "Pairs", "OLS (primary)", "WLS-HAC (sensitivity)", "DW"],
+            ["Dataset", "Series", "Quarters", "Pairs", "WLS-HAC (primary)", "OLS (sensitivity)", "DW"],
             trend_rows,
             r"Slopes are in percentage points per year with 95\% confidence intervals and two-sided \(P\)-values. "
-            "OLS gives each quarter equal weight. WLS weights by the quarterly denominator and uses "
-            "Newey--West standard errors. DW denotes the Durbin--Watson statistic of WLS residuals.",
+            "WLS weights by the quarterly denominator and uses Newey--West HAC standard errors. "
+            "OLS gives each quarter equal weight. DW denotes the Durbin--Watson statistic of WLS residuals.",
             size=r"\footnotesize\setlength{\tabcolsep}{4pt}",
         )
 
@@ -422,7 +450,7 @@ def write_statement_data(path, stats):
         writer = csv.writer(file)
         writer.writerow([
             "Dataset", "Clinical category", "Statement", "Pairs mentioning statement",
-            "Added", "Removed", "Edit rate, n/N (%, 95% CI)", "PPV, n/N (%, 95% CI)",
+            "Added", "Deleted", "Edit rate, n/N (%, 95% CI)", "PPV, n/N (%, 95% CI)",
             "Factual among factual or preferential edits, n/N (%, 95% CI)",
         ])
         for category, terms in TERMS.items():

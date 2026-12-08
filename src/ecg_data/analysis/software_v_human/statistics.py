@@ -3,7 +3,7 @@
 Analysis methods used in this study:
 - Two-sided tests at alpha = 0.05.
 - 95% Wilson score CIs for proportions; Newcombe-Wilson CIs for rate differences.
-- Equal-weight OLS for quarterly trends, with volume-weighted Newey-West (HAC) sensitivity estimates.
+- Volume-weighted Newey-West (HAC) WLS for quarterly trends, with equal-weight OLS sensitivity estimates.
 - Fleiss' kappa, Cohen's kappa, Gwet's AC1 (stratified bootstrap 95% CIs), exact McNemar /
   Stuart-Maxwell bias tests, and post-stratified weighting for stratified samples.
 """
