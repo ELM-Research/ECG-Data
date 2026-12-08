@@ -1,4 +1,4 @@
-Dataset,Clinical category,Statement,Pairs mentioning statement,Added,Removed,"Edit rate, n/N (%, 95% CI)","PPV, n/N (%, 95% CI)","Factual among factual or preferential edits, n/N (%, 95% CI)"
+Dataset,Clinical category,Statement,Pairs mentioning statement,Added,Deleted,"Edit rate, n/N (%, 95% CI)","PPV, n/N (%, 95% CI)","Factual among factual or preferential edits, n/N (%, 95% CI)"
 AGH,Sinus rhythm,sinus rhythm,364676,27189,11067,"38,256/364,676 (10.5%, 10.4–10.6)","326,420/337,487 (96.7%, 96.7–96.8)","36,637/38,256 (95.8%, 95.6–96.0)"
 HEEDB,Sinus rhythm,sinus rhythm,1348790,339416,122416,"461,832/1,348,790 (34.2%, 34.2–34.3)","886,958/1,009,374 (87.9%, 87.8–87.9)","451,432/461,831 (97.7%, 97.7–97.8)"
 AGH,ECG measurements / patterns,left axis deviation,278993,6946,19733,"26,679/278,993 (9.6%, 9.5–9.7)","252,314/272,047 (92.7%, 92.6–92.8)","26,644/26,679 (99.9%, 99.8–99.9)"
