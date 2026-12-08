@@ -2,7 +2,7 @@ PWD /Users/william/ECG-Data/_EHJ_DH_2027__Edit_Rate
 INPUT /usr/local/texlive/2023/texmf.cnf
 INPUT /usr/local/texlive/2023/texmf-dist/web2c/texmf.cnf
 INPUT /usr/local/texlive/2023/texmf-var/web2c/pdftex/pdflatex.fmt
-INPUT /Users/william/ECG-Data/_EHJ_DH_2027__Edit_Rate/main.tex
+INPUT main.tex
 OUTPUT main.log
 INPUT /usr/local/texlive/2023/texmf-dist/tex/latex/base/article.cls
 INPUT /usr/local/texlive/2023/texmf-dist/tex/latex/base/article.cls
@@ -968,6 +968,7 @@ INPUT generated/results.tex
 INPUT ./generated/results.tex
 INPUT generated/results.tex
 INPUT /usr/local/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc
+INPUT /usr/local/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc
 INPUT /usr/local/texlive/2023/texmf-dist/fonts/tfm/public/lm/rm-lmri10.tfm
 INPUT /usr/local/texlive/2023/texmf-dist/fonts/tfm/public/lm/rm-lmri8.tfm
 INPUT /usr/local/texlive/2023/texmf-dist/fonts/tfm/public/lm/rm-lmri7.tfm
@@ -1009,7 +1010,6 @@ INPUT ./generated/quarterly_edits.pdf
 INPUT generated/quarterly_edits.pdf
 INPUT ./generated/quarterly_edits.pdf
 INPUT ./generated/quarterly_edits.pdf
-INPUT /usr/local/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc
 INPUT main.aux
 INPUT ./main.out
 INPUT ./main.out

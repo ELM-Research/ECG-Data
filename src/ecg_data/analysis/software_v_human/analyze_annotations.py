@@ -472,7 +472,7 @@ def plot_figure_4_agreement(stats_data, output):
                              edgecolor="white", linewidth=0.9)
                     if height >= 10.0:
                         ax_a.text(pos, bottom + height / 2.0, format_pct(cnt, total),
-                                  ha="center", va="center", color="white", fontsize=8.5, fontweight="bold")
+                                  ha="center", va="center", color="white", fontsize=7.5)
                     bottom += height
                 ax_a.text(pos, 102.5, f"n={total}", ha="center", va="bottom", fontsize=8.5, color=MUTED)
                 pos += 0.90

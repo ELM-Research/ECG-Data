@@ -28,6 +28,7 @@ from ecg_data.analysis.software_v_human.plot_llm_edits import (
     plot_figure_2_temporal,
     plot_figure_3_categories,
     plot_figure_statements,
+    top_edited_terms,
 )
 from ecg_data.analysis.software_v_human.statistics import (
     CATEGORIES,
@@ -50,10 +51,12 @@ def _percent_limits(ci, dash="--"):
     digits = 0 if ci["n"] < 200 else 1
     lo, hi = (100 * ci[key] for key in ("ci_low", "ci_high"))
     unit = 10 ** -digits
+    zero = f"{0:.{digits}f}"
+    hundred = f"{100:.{digits}f}"
     if hi < unit:
-        return f"<{unit:g}"
+        return f"{zero}{dash}<{unit:g}"
     if lo > 100 - unit:
-        return f">{100 - unit:g}"
+        return f">{100 - unit:g}{dash}{hundred}"
     return f"{lo:.{digits}f}{dash}{hi:.{digits}f}"
 
 
@@ -243,7 +246,46 @@ def cohort_text(stats, trends, *, has_statements):
 
     cat_sentence = r"Figure~\ref{fig:clinical_categories} compares literal edit rates and factual shares across the nine clinical categories."
     if has_statements:
-        cat_sentence += r" Figure~\ref{fig:statement_highlights} highlights the most frequently edited individual statements, including automated-report PPV and factual share."
+        top_terms = top_edited_terms(stats["terms"], sources)
+        cat_sentence += (
+            r" Figure~\ref{fig:statement_highlights} highlights literal edit rates and automated-report PPV "
+            f"for the {len(top_terms)} most frequently edited statements."
+        )
+        decisive_rates = {
+            t: {s: stats["terms"][s][t]["llm_factual_of_decisive"] for s in sources}
+            for t in top_terms
+        }
+        eligible_terms = [
+            t for t, by_s in decisive_rates.items()
+            if any(ci["rate"] is not None for ci in by_s.values())
+        ]
+        above_99 = [
+            t for t in eligible_terms
+            if all(ci["rate"] >= 0.99 for ci in decisive_rates[t].values() if ci["rate"] is not None)
+        ]
+        lowest_term = min(
+            eligible_terms,
+            key=lambda t: min(ci["rate"] for ci in decisive_rates[t].values() if ci["rate"] is not None),
+            default=None,
+        )
+        if lowest_term is not None:
+            if len(above_99) == len(eligible_terms):
+                cat_sentence += (
+                    f" Across all {len(eligible_terms)} statements, report-level factual shares among decisive "
+                    r"changed pairs exceeded 99\% in both datasets."
+                )
+            elif above_99:
+                low_parts = [
+                    f"{format_pct(ci['k'], ci['n']).replace('%', r'\%')} in {SOURCE_NAMES[s]}"
+                    for s, ci in decisive_rates[lowest_term].items()
+                    if ci["n"]
+                ]
+                noun = "statement" if len(above_99) == 1 else "statements"
+                cat_sentence += (
+                    f" Across these {len(eligible_terms)} statements, report-level factual shares among decisive "
+                    rf"changed pairs exceeded 99\% in both datasets for {len(above_99)} {noun} "
+                    f"(lowest: {lowest_term}, {' and '.join(low_parts)})."
+                )
     cat_sentence += " Supplementary Data~S1 gives metrics for all 69 predefined statements."
     text.append(cat_sentence)
 
@@ -272,38 +314,58 @@ def cohort_text(stats, trends, *, has_statements):
             "statement_highlights",
             "Top 15 predefined diagnostic statements by combined edited report pairs across AGH and HEEDB, ordered by "
             "mean literal edit rate. A shows the literal edit rate among pairs mentioning each statement. B shows "
-            "positive predictive value (PPV) of the automated statement against the physician-reviewed report. C shows "
-            "the percentage of decisive (factual or preferential) changed pairs labelled factual at the report level. "
+            "positive predictive value (PPV) of the automated statement against the physician-reviewed report. "
             r"Horizontal bars show 95\% Wilson intervals; where not visible, intervals fall within the symbol width.",
-            "Three-panel dot plot of the 15 most edited ECG statements comparing AGH circles and HEEDB squares on "
-            "edit rate, automated PPV, and factual share from 0 to 100 percent.",
+            "Two-panel dot plot of the 15 most edited ECG statements comparing AGH circles and HEEDB squares on "
+            "edit rate and automated PPV from 0 to 100 percent.",
         ))
 
+    trend_sentences = []
+    dw_parts = []
     for source, name in SOURCE_NAMES.items():
         series = trends["overall"][source]
         coverage = trends["coverage"][source]
-        used = [b for b in series["bins"] if b["used"]]
+        used = sorted((b for b in series["bins"] if b["used"]), key=lambda b: b["quarter"])
         dated = coverage.get("dated", 0)
-        sentences = [
-            f"In {name}, {dated:,} of {overall[source]['included_reports']:,} retained pairs had a usable date, "
-            f"with {sum(b['n'] for b in used):,} pairs in {len(used)} eligible quarters."
-        ]
-        fit = series["fit"]
-        if fit:
-            for method, model in (("volume-weighted (WLS-HAC)", fit.get("wls_hac")), ("equal-weight (OLS)", fit)):
-                if model and model.get("ci_low") is not None:
-                    p = format_p(model["p_value"]).replace("P", r"\mathit{P}")
-                    sentences.append(
-                        f"The {method} slope for any edit was {_signed(model['slope_pp_per_year'], 2, always_sign=True)} "
-                        rf"percentage points per year (95\% CI {_signed(model['ci_low'], 2, always_sign=True)} to "
-                        rf"{_signed(model['ci_high'], 2, always_sign=True)}, \({p}\))."
-                    )
-        text.append(" ".join(sentences))
+        if not used:
+            trend_sentences.append(
+                f"In {name}, {dated:,}/{overall[source]['included_reports']:,} retained pairs had a usable date, "
+                "with 0 eligible quarters."
+            )
+            continue
+        start_yr, end_yr = used[0]["quarter"][:4], used[-1]["quarter"][:4]
+        min_rate = min(b["rate"] for b in used)
+        max_rate = max(b["rate"] for b in used)
+        sentence = (
+            f"In {name}, {dated:,}/{overall[source]['included_reports']:,} retained pairs had a usable date "
+            f"({sum(b['n'] for b in used):,} pairs across {len(used)} eligible quarters, {start_yr}--{end_yr}); "
+            rf"quarterly edit rates ranged from {100 * min_rate:.1f}\% to {100 * max_rate:.1f}\%"
+        )
+        wls = (series.get("fit") or {}).get("wls_hac")
+        if wls and wls.get("ci_low") is not None:
+            p = format_p(wls["p_value"]).replace("P", r"\mathit{P}")
+            sentence += (
+                f" (exploratory WLS-HAC linear slope {_signed(wls['slope_pp_per_year'], 2, always_sign=True)} "
+                rf"percentage points per year, 95\% CI {_signed(wls['ci_low'], 2, always_sign=True)} to "
+                rf"{_signed(wls['ci_high'], 2, always_sign=True)}, \({p}\))"
+            )
+            if wls.get("durbin_watson") is not None:
+                dw_parts.append(f"{wls['durbin_watson']:.2f} in {name}")
+        trend_sentences.append(sentence + ".")
     if any(b["used"] for series in trends["overall"].values() for b in series["bins"]):
-        sentence = r"Figure~\ref{fig:quarterly_edits} shows the observed quarterly rates."
+        closing = r"Figure~\ref{fig:quarterly_edits} shows the observed quarterly trajectories"
+        if dw_parts:
+            closing += (
+                ", which were non-linear with strong serial autocorrelation "
+                f"(Durbin--Watson {' and '.join(dw_parts)})"
+            )
+        closing += "."
         if any(series["fit"] for series in trends["overall"].values()):
-            sentence += f" Supplementary Table~S{4 if has_clusters else 3} gives the temporal trend estimates."
-        text.append(sentence)
+            closing += (
+                f" Supplementary Table~S{4 if has_clusters else 3} gives the exploratory WLS-HAC and "
+                "equal-weight OLS trend estimates."
+            )
+        trend_sentences.append(closing)
         figures.append(_figure(
             "quarterly_edits",
             "Quarterly report edit rates by dataset. Any edit includes all retained, dated pairs in eligible quarters "
@@ -311,6 +373,7 @@ def cohort_text(stats, trends, *, has_statements):
             "Two-panel time-series chart showing AGH edit dates and HEEDB shifted acquisition dates, each plotting "
             "quarterly percentages for any edit, factual edits, and preferential edits.",
         ))
+    text.append(" ".join(trend_sentences))
     return "\n\n".join(text), table, figures
 
 
@@ -410,9 +473,10 @@ def supplement_text(stats, trends, *, has_agreement_fig=False):
             "tab:s-trends",
             ["Dataset", "Series", "Quarters", "Pairs", "WLS-HAC (primary)", "OLS (sensitivity)", "DW"],
             trend_rows,
-            r"Slopes are in percentage points per year with 95\% confidence intervals and two-sided \(P\)-values. "
-            "WLS weights by the quarterly denominator and uses Newey--West HAC standard errors. "
-            "OLS gives each quarter equal weight. DW denotes the Durbin--Watson statistic of WLS residuals.",
+            r"Slopes are exploratory average rates of change in percentage points per year with 95\% confidence intervals "
+            r"and two-sided \(P\)-values. WLS weights by the quarterly denominator and uses Newey--West HAC standard errors. "
+            "OLS gives each quarter equal weight. DW denotes the Durbin--Watson statistic of WLS residuals; low values "
+            "indicate non-linearity and residual serial autocorrelation.",
             size=r"\footnotesize\setlength{\tabcolsep}{4pt}",
         )
 

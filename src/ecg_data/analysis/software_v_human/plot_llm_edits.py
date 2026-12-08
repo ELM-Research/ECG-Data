@@ -37,7 +37,6 @@ from ecg_data.analysis.software_v_human.statistics import (
     fit_quarterly_trend,
     format_p,
     format_pct,
-    format_rate,
     ols_confidence_band,
     patient_cluster_summary,
     software_versions,
@@ -354,10 +353,6 @@ def load_annotations(paths):
     return records.values(), labels
 
 
-def percentage(n, d):
-    return format_pct(n, d)
-
-
 def clean_ax(ax, axis="y"):
     ax.spines[["top", "right"]].set_visible(False)
     ax.spines[["left", "bottom"]].set_color("#9CA3AF")
@@ -419,7 +414,7 @@ def plot_figure_1_overall(stats_payload, output):
             if height >= 9.0:
                 text_color = INK if key == "unchanged" else "white"
                 ax_a.text(pos, bottom + height / 2.0, format_pct(count, total),
-                          ha="center", va="center", color=text_color, fontsize=8.5, fontweight="bold")
+                          ha="center", va="center", color=text_color, fontsize=7.5)
             elif count:
                 small.append((count, color, bottom + height / 2.0, None))
             bottom += height
@@ -452,7 +447,7 @@ def plot_figure_1_overall(stats_payload, output):
             ax_b.bar(pos, height, bar_w, bottom=bottom, color=color, edgecolor="white", linewidth=0.9)
             if height >= 9.0:
                 ax_b.text(pos, bottom + height / 2.0, format_pct(count, total),
-                          ha="center", va="center", color="white", fontsize=8.5, fontweight="bold")
+                          ha="center", va="center", color="white", fontsize=7.5)
             elif count:
                 prefix = lbl if height < 0.5 else None
                 small.append((count, color, bottom + height / 2.0, prefix))
@@ -498,7 +493,7 @@ def plot_figure_1_overall(stats_payload, output):
                           edgecolor="white", linewidth=0.8)
                 if pct >= 9.0:
                     ax_c.text(left + pct / 2.0, y, format_pct(cnt, total),
-                              ha="center", va="center", color="white", fontsize=8.5, fontweight="bold")
+                              ha="center", va="center", color="white", fontsize=7.5)
                 left += pct
             ax_c.text(101.5, y, f"n={total:,}" if total else "n=0",
                       va="center", ha="left", fontsize=9, color=MUTED)
@@ -526,7 +521,7 @@ def _annotate_small_segments(ax, pos, small, total, *, half_width=0.28, show_cou
     """Label small nonzero stack segments cleanly beside a vertical bar."""
     if not small:
         return
-    step = 11.0 if show_count else 8.5
+    step = 11.0 if show_count else 7.8
     label_heights = []
     for item in small:
         center = item[2]
@@ -548,9 +543,9 @@ def _annotate_small_segments(ax, pos, small, total, *, half_width=0.28, show_cou
             xy=(pos + half_width, center),
             xytext=(pos + half_width + 0.07, y_text),
             ha="left", va="center", color=color if prefix else INK,
-            fontsize=8.0 if prefix else 8.5, fontweight="bold",
+            fontsize=7.0 if prefix else (8.0 if show_count else 7.5),
             linespacing=1.05,
-            arrowprops={"arrowstyle": "-", "color": color, "linewidth": 1.0},
+            arrowprops={"arrowstyle": "-", "color": color, "linewidth": 0.9},
         )
         ceiling = y_text - step
 
@@ -572,7 +567,7 @@ def _plot_trend_series(ax, bins, rate_key, fit, *, color, label, marker="o"):
     if not eligible:
         return False
     rates = _time_rates(bins, rate_key=rate_key)
-    ax.plot(rates.index, rates.values, marker=marker, markersize=3.0, linewidth=1.5,
+    ax.plot(rates.index, rates.values, marker=marker, markersize=2.0, linewidth=1.3,
             color=color, alpha=0.90, label=label)
     if fit is None:
         return True
@@ -681,31 +676,35 @@ def plot_figure_3_categories(clinical, output):
     save_figure(fig, output)
 
 
-def plot_figure_statements(terms_stats, output, *, top_n=15):
-    """Print-scaled top edited diagnostic statements: edit rate, PPV, and factual share."""
-    sources = _ordered_sources(terms_stats)
+def top_edited_terms(terms_stats, sources, *, top_n=15):
+    """Return top_n statements by combined edited pairs, ordered by mean literal edit rate."""
     all_terms = list(terms_stats[sources[0]])
     ranked = sorted(
         (t for t in all_terms if sum(terms_stats[s][t]["edited"] for s in sources) > 0),
         key=lambda t: (-sum(terms_stats[s][t]["edited"] for s in sources), t),
     )[:top_n]
-    if not ranked:
-        return False
 
     def _mean_edit_rate(term):
         rates = [terms_stats[s][term]["edit_rate"]["rate"] for s in sources
                  if terms_stats[s][term]["edit_rate"]["rate"] is not None]
         return sum(rates) / len(rates) if rates else -1.0
 
-    ranked.sort(key=lambda t: (-_mean_edit_rate(t), t))
-    fig, axes = plt.subplots(1, 3, figsize=(7.8, max(4.6, 0.36 * len(ranked) + 1.1)),
+    return sorted(ranked, key=lambda t: (-_mean_edit_rate(t), t))
+
+
+def plot_figure_statements(terms_stats, output, *, top_n=15):
+    """Print-scaled top edited diagnostic statements: edit rate and automated PPV."""
+    sources = _ordered_sources(terms_stats)
+    ranked = top_edited_terms(terms_stats, sources, top_n=top_n)
+    if not ranked:
+        return False
+
+    fig, axes = plt.subplots(1, 2, figsize=(7.4, max(4.6, 0.36 * len(ranked) + 1.1)),
                              sharey=True, layout="constrained")
-    fig.get_layout_engine().set(w_pad=0.06, wspace=0.06)
     markers = {"agh": "o", "heedb_old": "s"}
     panels = (
         ("edit_rate", "A   Edit rate", "Mentioning pairs (%)"),
         ("ppv", "B   Automated PPV", "Automated mentions (%)"),
-        ("llm_factual_of_decisive", "C   Factual share", "Decisive edits (%)"),
     )
     for ax, (metric_key, title, xlabel) in zip(axes, panels):
         for row in range(len(ranked)):
@@ -721,13 +720,10 @@ def plot_figure_statements(terms_stats, output, *, top_n=15):
                           color=SOURCE_COLORS[source], linewidth=1.6, zorder=3)
                 ax.plot(100 * ci["rate"], y, markers[source], ms=5.8,
                         color=SOURCE_COLORS[source], zorder=4)
-        ax.set(xlim=(-4, 104), xticks=(0, 50, 100))
-        ax.set_xlabel(xlabel, fontsize=9.5)
-        ax.set_xticks((25, 75), minor=True)
+        ax.set(xlim=(-3, 103), xticks=(0, 25, 50, 75, 100), xlabel=xlabel)
         ax.xaxis.set_major_formatter(PercentFormatter())
-        ax.set_title(title, loc="left", fontsize=10.5, fontweight="bold", pad=8)
+        ax.set_title(title, loc="left", fontsize=11.5, fontweight="bold", pad=8)
         clean_ax(ax, axis="x")
-        ax.grid(axis="x", which="minor", color=GRID, linewidth=0.5, linestyle=":")
 
     axes[0].set(yticks=range(len(ranked)), ylim=(len(ranked) - 0.5, -0.5))
     axes[0].set_yticklabels([fill(t, 28) for t in ranked], fontsize=9.8)
@@ -1344,11 +1340,6 @@ def _save_cache(path, key, counts, groups, times, extras, snapshots):
     temporary.replace(path)
 
 
-def fit_trend(bins):
-    """Backward-compatible entry point returning primary OLS + WLS-HAC quarterly trend."""
-    return fit_quarterly_trend(bins, rate_key="rate", n_key="n")
-
-
 def _time_rates(bins, *, rate_key="rate"):
     rates = pd.Series({
         pd.Timestamp(row["quarter"]): (100.0 * row[rate_key]
@@ -1359,7 +1350,7 @@ def _time_rates(bins, *, rate_key="rate"):
 
 
 def plot_time_trends(results, term, output, *, also_pdf=True):
-    """Individual overall or statement edit rate with the primary OLS fit."""
+    """Individual overall or statement edit rate with WLS-HAC primary and OLS sensitivity fits."""
     sources = _ordered_sources(results)
     fig, ax = plt.subplots(figsize=(8.4, 5.2), layout="constrained")
     for source in sources:
@@ -1371,9 +1362,9 @@ def plot_time_trends(results, term, output, *, also_pdf=True):
         color = SOURCE_COLORS[source]
         n = sum(row["n"] for row in eligible)
         wls = fit.get("wls_hac") if fit else None
-        wls_note = f"\nWLS-HAC sensitivity: {_slope_summary(wls)}" if wls else ""
-        label = (f"{SOURCE_NAMES[source]} (n={n:,}; {len(eligible)} qtrs) — "
-                 f"OLS {_slope_summary(fit)}{wls_note}")
+        primary = f"WLS-HAC {_slope_summary(wls)}" if wls else f"OLS {_slope_summary(fit)}"
+        sens_note = f"\nOLS sensitivity: {_slope_summary(fit)}" if wls else ""
+        label = f"{SOURCE_NAMES[source]} (n={n:,}; {len(eligible)} qtrs) — {primary}{sens_note}"
         _plot_trend_series(ax, bins, "rate", fit, color=color, label=label)
 
     title = "Physician edit rate over time" if term is None else f"{term} — edit rate over time"
@@ -2066,7 +2057,7 @@ def main():
         )
         jobs.append(partial(
             plot_figure_4_agreement, ann_stats,
-            output / "main_figures" / "Figure_4_physician_llm_agreement.png",
+            output / "supplementary_figures" / "Figure_S1_physician_llm_agreement.png",
         ))
 
     if not jobs:

@@ -47,19 +47,6 @@ def format_pct(k, n):
     return f"{100 * rate:.1f}%"
 
 
-def format_rate(rate, n=None):
-    """Format a proportion in [0, 1] as an EHJ-compliant percentage string."""
-    if rate is None or math.isnan(rate):
-        return "N/A"
-    if n is not None and n < 200:
-        return f"{100 * rate:.0f}%"
-    if 0 < rate < 0.001:
-        return "<0.1%"
-    if 0.999 < rate < 1:
-        return ">99.9%"
-    return f"{100 * rate:.1f}%"
-
-
 def format_p(p_value):
     """Format a two-sided P-value per EHJ guidelines (P < 0.0001 floor)."""
     if p_value is None or math.isnan(p_value):
@@ -352,25 +339,6 @@ def fit_quarterly_trend(bins, *, rate_key="rate", n_key="n", alpha=ALPHA, days_p
     quarters = timestamps.astype("datetime64[M]").astype(int) // 3
     wls_hac = _newey_west_wls(x, y, weights, quarters, alpha=alpha)
     return {**ols, "wls_hac": wls_hac}
-
-
-def wls_hac_confidence_band(x_grid, x_obs, y_obs, weights, quarters, alpha=ALPHA):
-    """Pointwise 95% Newey-West HAC confidence band around the WLS regression line."""
-    x_obs = np.asarray(x_obs, dtype=float)
-    y_obs = np.asarray(y_obs, dtype=float)
-    x_grid = np.asarray(x_grid, dtype=float)
-    quarters = np.asarray(quarters, dtype=int)
-    components = _wls_hac_components(x_obs, y_obs, weights, quarters)
-    if components is None or components[1] is None:
-        return None
-
-    beta, cov, _, _ = components
-    y_pred = beta[0] + beta[1] * x_grid
-    var_pred = cov[0, 0] + 2.0 * cov[0, 1] * x_grid + cov[1, 1] * (x_grid ** 2)
-    if np.any(var_pred < 0):
-        return None
-    half = float(stats.t.ppf(1.0 - alpha / 2.0, len(x_obs) - 2)) * np.sqrt(var_pred)
-    return y_pred, y_pred - half, y_pred + half
 
 
 def ols_confidence_band(x_grid, x_obs, y_obs, alpha=ALPHA):

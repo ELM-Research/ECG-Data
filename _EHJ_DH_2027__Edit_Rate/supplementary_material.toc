@@ -1,5 +1,5 @@
 \babel@toc {english}{}\relax 
-\contentsline {section}{\numberline {S1}Supplementary methods}{S3}{section.1}%
+\contentsline {section}{\numberline {S1}Supplementary methods}{S2}{section.1}%
 \contentsline {subsection}{\numberline {S1.1}LLM Prompt}{S3}{subsection.1.1}%
 \contentsline {subsection}{\numberline {S1.2}Physician-LLM Alignment Annotation Protocol}{S4}{subsection.1.2}%
 \contentsline {subsection}{\numberline {S1.3}Statistical and sensitivity analyses}{S4}{subsection.1.3}%

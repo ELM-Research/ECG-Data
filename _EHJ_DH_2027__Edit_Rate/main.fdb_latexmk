@@ -1,13 +1,12 @@
 # Fdb version 4
-["biber main"] 1796689011 "main.bcf" "main.bbl" "main" 1796689017 0
+["biber main"] 1796690211 "main.bcf" "main.bbl" "main" 1796690214 0
   "./references.bib" 1796679153 4622 510d8eb2e8696fbda2615631a05333d0 ""
-  "main.bcf" 1796689016 108139 dc98ae73e62d522871dead772ecf8f3e "pdflatex"
+  "main.bcf" 1796690214 108139 dc98ae73e62d522871dead772ecf8f3e "pdflatex"
   (generated)
   "main.bbl"
   "main.blg"
   (rewritten before read)
-["pdflatex"] 1796689015 "/Users/william/ECG-Data/_EHJ_DH_2027__Edit_Rate/main.tex" "main.pdf" "main" 1796689017 0
-  "/Users/william/ECG-Data/_EHJ_DH_2027__Edit_Rate/main.tex" 1796689009 18853 a4d7b9a7438499ef41fb77c13d031156 ""
+["pdflatex"] 1796690213 "main.tex" "main.pdf" "main" 1796690214 0
   "/usr/local/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc" 1254269338 2375 baa924870cfb487815765f9094cf3728 ""
   "/usr/local/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc" 1202520719 2405 5dcf2c1b967ee25cc46c58cd52244aed ""
   "/usr/local/texlive/2023/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc" 1202520719 2840 216e6e45ad352e2456e1149f28885bee ""
@@ -184,18 +183,18 @@
   "/usr/local/texlive/2023/texmf-var/fonts/map/pdftex/updmap/pdftex.map" 1706228233 4623355 b8cad38412faebe1ce5b780a45db67bd ""
   "/usr/local/texlive/2023/texmf-var/web2c/pdftex/pdflatex.fmt" 1706228155 7883460 03f8b1da2e8de1b13e9c07a3e371c503 ""
   "/usr/local/texlive/2023/texmf.cnf" 1678822455 577 1b2b1af17af2508fb20dd85783af4050 ""
-  "generated/clinical_categories.pdf" 1796685422 28884 6c8ba002f27095909fee4d4035ce250b ""
+  "generated/clinical_categories.pdf" 1796689351 28884 5623fe2d49329c7f3a6d4f03d0c44b7d ""
   "generated/counts.tex" 1796685422 80 967bcd63e2e75b37dee37dda62196090 ""
-  "generated/displays.tex" 1796685422 4545 2182935709a62b338e8da2771cba262a ""
-  "generated/overall_edits.pdf" 1796685422 30544 46b5e33414330f817ad0f32e498b95fe ""
-  "generated/quarterly_edits.pdf" 1796685422 42516 5a20796adfa4b5454debe122d6436b44 ""
-  "generated/results.tex" 1796685422 2638 986f5998e629f5db7e645f84ce1f984c ""
-  "generated/statement_highlights.pdf" 1796685422 36457 90de817aa6fb325eb500a286a6afb4dc ""
-  "main.aux" 1796689016 8718 5b202d167c3ba3103a3c12383f68f756 "pdflatex"
-  "main.bbl" 1796689013 22452 f493a6e5ceac910b763d60e6165d15f2 "biber main"
-  "main.out" 1796689016 2196 12c6e647578d6cfef4b5f0981d143f84 "pdflatex"
-  "main.run.xml" 1796689016 2371 f8a447e1b0ff23a4d1b6df92118a0436 "pdflatex"
-  "main.tex" 1796689009 18853 a4d7b9a7438499ef41fb77c13d031156 ""
+  "generated/displays.tex" 1796689351 4408 47282963c5532caf59790cf36a3eccd9 ""
+  "generated/overall_edits.pdf" 1796689351 31002 4b1a6421fa9802e429323377f22199d0 ""
+  "generated/quarterly_edits.pdf" 1796689351 37434 d0972a2a7d069e5d405eaf7a86671245 ""
+  "generated/results.tex" 1796689351 2898 676c918d284b941703ea4c78731ec162 ""
+  "generated/statement_highlights.pdf" 1796689351 36939 3b03f6fa275547fae37e684f2cb02632 ""
+  "main.aux" 1796690214 8494 1e4610c54fdc6d0315e750241c7ae3d6 "pdflatex"
+  "main.bbl" 1796690213 22452 f493a6e5ceac910b763d60e6165d15f2 "biber main"
+  "main.out" 1796690214 2196 12c6e647578d6cfef4b5f0981d143f84 "pdflatex"
+  "main.run.xml" 1796690214 2371 f8a447e1b0ff23a4d1b6df92118a0436 "pdflatex"
+  "main.tex" 1796690164 18881 3c5bc174911c7d123875a5aa0a7f72ed ""
   (generated)
   "main.aux"
   "main.bcf"
