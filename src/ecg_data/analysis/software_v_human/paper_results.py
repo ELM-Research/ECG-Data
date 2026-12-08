@@ -276,7 +276,7 @@ def cohort_text(stats, trends, *, has_statements):
                 )
             elif above_99:
                 low_parts = [
-                    f"{format_pct(ci['k'], ci['n']).replace('%', r'\%')} in {SOURCE_NAMES[s]}"
+                    rf"{format_pct(ci['k'], ci['n']).removesuffix('%')}\% in {SOURCE_NAMES[s]}"
                     for s, ci in decisive_rates[lowest_term].items()
                     if ci["n"]
                 ]
