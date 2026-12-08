@@ -11,11 +11,11 @@ Retained & 2,840,775 & 9,368,447 \\
 Linked patients & 768,124 & 2,033,976 \\
 ECGs per patient, median (IQR) & 2 (1--4) & 2 (1--4) \\
 Edited & 1,081,033 (38.1\%, 38.0--38.1) & 3,724,288 (39.8\%, 39.7--39.8) \\
-Without a valid label & 0 (0.0\%, <0.1) & 0 (0.0\%, <0.1) \\
-Classified & 1,081,033 (100.0\%, >99.9) & 3,724,288 (100.0\%, >99.9) \\
+Without a valid label & 0 (0.0\%, 0.0--<0.1) & 0 (0.0\%, 0.0--<0.1) \\
+Classified & 1,081,033 (100.0\%, >99.9--100.0) & 3,724,288 (100.0\%, >99.9--100.0) \\
 Preferential & 194,841 (18.0\%, 18.0--18.1) & 356,192 (9.6\%, 9.5--9.6) \\
 Factual & 886,192 (82.0\%, 81.9--82.0) & 3,368,095 (90.4\%, 90.4--90.5) \\
-Uncertain & 0 (0.0\%, <0.1) & 1 (<0.1\%, <0.1) \\
+Uncertain & 0 (0.0\%, 0.0--<0.1) & 1 (<0.1\%, 0.0--<0.1) \\
 \bottomrule\end{tabular}
 \par\smallskip
 \begin{minipage}{\linewidth}\footnotesize Cells give counts; parentheses give percentages and 95\% Wilson confidence intervals in percent. Linked patients and ECGs per patient summarize retained pairs linked to a patient identifier in source metadata. The denominator is all retained pairs for edited, all edited pairs for classification coverage and missing labels, and all classified pairs for the three model categories.\end{minipage}
@@ -39,8 +39,8 @@ Uncertain & 0 (0.0\%, <0.1) & 1 (<0.1\%, <0.1) \\
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{generated/statement_highlights.pdf}
-\caption{Top 15 predefined diagnostic statements by combined edited report pairs across AGH and HEEDB, ordered by mean literal edit rate. A shows the literal edit rate among pairs mentioning each statement. B shows positive predictive value (PPV) of the automated statement against the physician-reviewed report. C shows the percentage of decisive (factual or preferential) changed pairs labelled factual at the report level. Horizontal bars show 95\% Wilson intervals; where not visible, intervals fall within the symbol width.}\label{fig:statement_highlights}
-\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Three-panel dot plot of the 15 most edited ECG statements comparing AGH circles and HEEDB squares on edit rate, automated PPV, and factual share from 0 to 100 percent.\end{minipage}
+\caption{Top 15 predefined diagnostic statements by combined edited report pairs across AGH and HEEDB, ordered by mean literal edit rate. A shows the literal edit rate among pairs mentioning each statement. B shows positive predictive value (PPV) of the automated statement against the physician-reviewed report. Horizontal bars show 95\% Wilson intervals; where not visible, intervals fall within the symbol width.}\label{fig:statement_highlights}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Two-panel dot plot of the 15 most edited ECG statements comparing AGH circles and HEEDB squares on edit rate and automated PPV from 0 to 100 percent.\end{minipage}
 \end{figure}
 
 \begin{figure}[htbp]\centering
