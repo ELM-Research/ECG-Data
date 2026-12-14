@@ -264,20 +264,8 @@ def _truncate_label(text, max_chars=48):
     return text[: max_chars - 1].rstrip() + "…"
 
 
-def _direction_tag(added, deleted):
-    total = added + deleted
-    if not total:
-        return "—"
-    del_pct = 100.0 * deleted / total
-    if del_pct >= 80.0:
-        return f"− ({del_pct:.0f}%)"
-    if del_pct <= 20.0:
-        return f"+ ({100.0 - del_pct:.0f}%)"
-    return f"± ({del_pct:.0f}%−)"
-
-
 def plot_other_statements(rows, output, *, top_k=20, rank_by="total"):
-    """Plot top-K non-predefined changed statements per cohort, split by LLM label."""
+    """Plot top-K edited statements in other statements only, split by model label."""
     import matplotlib.pyplot as plt
     from matplotlib.patches import Patch
     from matplotlib.ticker import PercentFormatter
@@ -286,11 +274,11 @@ def plot_other_statements(rows, output, *, top_k=20, rank_by="total"):
         CATEGORY_COLORS,
         GRID,
         INK,
-        MUTED,
         STYLE,
         clean_ax,
         save_figure,
     )
+    from ecg_data.analysis.software_v_human.statistics import format_pct
 
     rank_col = RANK_COLUMNS[rank_by]
     datasets = [name for name in SOURCE_NAMES.values() if any(r["dataset"] == name for r in rows)]
@@ -304,14 +292,17 @@ def plot_other_statements(rows, output, *, top_k=20, rank_by="total"):
         panel_rows[name] = subset[:top_k]
 
     max_rows = max(len(items) for items in panel_rows.values())
-    panel_h = max(2.0, 0.26 * max_rows)
-    fig_height = panel_h * len(datasets) + 1.9
-    hspace = 0.85 / panel_h
+    panel_h = max(2.2, 0.27 * max_rows)
+    top_pad = 1.25
+    mid_gap = 1.05
+    bottom_pad = 0.65
+    fig_height = top_pad + panel_h * len(datasets) + mid_gap * (len(datasets) - 1) + bottom_pad
+    hspace = mid_gap / panel_h
 
     with plt.rc_context(STYLE):
         fig, axes = plt.subplots(
             len(datasets), 1,
-            figsize=(9.6, fig_height),
+            figsize=(9.0, fig_height),
             gridspec_kw={"hspace": hspace},
         )
         if len(datasets) == 1:
@@ -322,28 +313,27 @@ def plot_other_statements(rows, output, *, top_k=20, rank_by="total"):
             total_other = items[0]["other_only_total"]
             total_pref = items[0]["other_only_preferential_total"]
             total_fact = items[0]["other_only_factual_total"]
-            pref_overall_pct = 100.0 * total_pref / total_other if total_other else 0.0
-            fact_overall_pct = 100.0 * total_fact / total_other if total_other else 0.0
+            fact_overall = format_pct(total_fact, total_other)
+            pref_overall = format_pct(total_pref, total_other)
 
             y_positions = list(range(len(items)))
-            pref_pcts = [100.0 * r["preferential"] / total_other for r in items]
             fact_pcts = [100.0 * r["factual"] / total_other for r in items]
+            pref_pcts = [100.0 * r["preferential"] / total_other for r in items]
             unc_pcts = [100.0 * r["uncertain"] / total_other for r in items]
-            totals_pct = [p + f + u for p, f, u in zip(pref_pcts, fact_pcts, unc_pcts)]
+            totals_pct = [f + p + u for f, p, u in zip(fact_pcts, pref_pcts, unc_pcts)]
 
             x_max = max(totals_pct) if totals_pct else 5.0
             axis_max = max(5.0, math.ceil((x_max * 1.05) / 5.0) * 5.0)
             bar_h = 0.68
 
-            ax.barh(y_positions, pref_pcts, height=bar_h, color=CATEGORY_COLORS["preferential"],
-                    edgecolor="white", linewidth=0.5, label="Preferential")
-            ax.barh(y_positions, fact_pcts, left=pref_pcts, height=bar_h, color=CATEGORY_COLORS["factual"],
-                    edgecolor="white", linewidth=0.5, label="Factual")
+            ax.barh(y_positions, fact_pcts, height=bar_h, color=CATEGORY_COLORS["factual"],
+                    edgecolor="white", linewidth=0.5)
+            ax.barh(y_positions, pref_pcts, left=fact_pcts, height=bar_h,
+                    color=CATEGORY_COLORS["preferential"], edgecolor="white", linewidth=0.5)
             if any(unc_pcts):
-                left_unc = [p + f for p, f in zip(pref_pcts, fact_pcts)]
+                left_unc = [f + p for f, p in zip(fact_pcts, pref_pcts)]
                 ax.barh(y_positions, unc_pcts, left=left_unc, height=bar_h,
-                        color=CATEGORY_COLORS["uncertain"], edgecolor="white", linewidth=0.5,
-                        label="Uncertain")
+                        color=CATEGORY_COLORS["uncertain"], edgecolor="white", linewidth=0.5)
 
             for y in y_positions:
                 if y % 2 == 1:
@@ -358,42 +348,39 @@ def plot_other_statements(rows, output, *, top_k=20, rank_by="total"):
             clean_ax(ax, axis="x")
             ax.spines["left"].set_color(GRID)
 
-            col_x = (1.21, 1.38, 1.62)
-            for x_pos, heading in zip(col_x, ("Pairs", "Pref %", "Direction")):
+            col_x = (1.22, 1.40)
+            for x_pos, heading in zip(col_x, ("Classified", "Factual")):
                 ax.annotate(heading, (x_pos, 1.0), xycoords="axes fraction",
                             xytext=(0, 6), textcoords="offset points",
-                            ha="right", va="bottom", fontsize=9.2, fontweight="bold", color=INK)
+                            ha="right", va="bottom", fontsize=9.5, fontweight="bold", color=INK)
 
             for y, r in zip(y_positions, items):
-                pref_str = f"{r['preferential_pct']:.1f}%"
-                dir_str = _direction_tag(r["added"], r["deleted"])
-                for x_pos, text, color in (
-                    (col_x[0], f"{r['pairs_changed']:,}", INK),
-                    (col_x[1], pref_str, CATEGORY_COLORS["preferential"] if r["preferential_pct"] >= 50 else MUTED),
-                    (col_x[2], dir_str, MUTED),
-                ):
-                    ax.text(x_pos, y, text, transform=ax.get_yaxis_transform(),
-                            ha="right", va="center", fontsize=8.8, color=color)
+                fact_str = format_pct(r["factual"], r["pairs_changed"])
+                ax.text(col_x[0], y, f"{r['pairs_changed']:,}", transform=ax.get_yaxis_transform(),
+                        ha="right", va="center", fontsize=9.0, color=INK)
+                ax.text(col_x[1], y, fact_str, transform=ax.get_yaxis_transform(),
+                        ha="right", va="center", fontsize=9.0, fontweight="bold", color=INK)
 
             panel_letter = chr(ord("A") + idx)
             ax.set_title(
-                f"{panel_letter}   {name} (n = {total_other:,} other-only edits; "
-                f"{fact_overall_pct:.1f}% factual, {pref_overall_pct:.1f}% preferential)",
-                loc="left", fontsize=11.0, fontweight="bold", pad=22,
+                f"{panel_letter}   {name} (n = {total_other:,}; "
+                f"{fact_overall} factual, {pref_overall} preferential)",
+                loc="left", fontsize=11.0, fontweight="bold", pad=24,
             )
             if idx == len(datasets) - 1:
-                ax.set_xlabel("Share of other-statements-only edited pairs (%)")
+                ax.set_xlabel("Classified edits in other statements only (%)")
 
         handles = [
-            Patch(facecolor=CATEGORY_COLORS["preferential"], label="Preferential"),
             Patch(facecolor=CATEGORY_COLORS["factual"], label="Factual"),
+            Patch(facecolor=CATEGORY_COLORS["preferential"], label="Preferential"),
         ]
-        fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.53, 1 - 0.12 / fig_height),
+        fig.legend(handles=handles, loc="upper center",
+                   bbox_to_anchor=(0.575, 1 - 0.18 / fig_height),
                    ncol=2, frameon=False, fontsize=10.0)
         fig.subplots_adjust(
-            left=0.35, right=0.71,
-            top=1 - 0.72 / fig_height,
-            bottom=0.55 / fig_height,
+            left=0.38, right=0.77,
+            top=1 - top_pad / fig_height,
+            bottom=bottom_pad / fig_height,
         )
         save_figure(fig, output, also_pdf=True)
 

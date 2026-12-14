@@ -1,7 +1,7 @@
 \clearpage
 
-\begin{table}[htbp]\centering\small
-\caption{Report edits and model classifications by dataset.}\label{tab:cohort}
+\begin{table}[htbp]\centering\small\setlength{\tabcolsep}{5pt}
+\caption{Dataset overview, edit structure, statement coverage, and model-estimated edit meaning.}\label{tab:cohort}
 \begin{tabular}{@{}lcc@{}}\toprule
 Report pairs & AGH & HEEDB \\
 \midrule
@@ -10,41 +10,59 @@ Excluded & 324,540 & 55,703 \\
 Retained & 2,840,775 & 9,368,447 \\
 Linked patients & 768,124 & 2,033,976 \\
 ECGs per patient, median (IQR) & 2 (1--4) & 2 (1--4) \\
-Edited & 1,081,033 (38.1\%, 38.0--38.1) & 3,724,288 (39.8\%, 39.7--39.8) \\
-Without a valid label & 0 (0.0\%, 0.0--<0.1) & 0 (0.0\%, 0.0--<0.1) \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Edit status and edit type (denominator: retained pairs)}} \\
+Unchanged & 1,759,742 (61.9\%, 61.9--62.0) & 5,644,159 (60.2\%, 60.2--60.3) \\
+Edited (any change) & 1,081,033 (38.1\%, 38.0--38.1) & 3,724,288 (39.8\%, 39.7--39.8) \\
+\quad Added only & 280,913 (9.9\%, 9.9--9.9) & 374,998 (4.0\%, 4.0--4.0) \\
+\quad Deleted only & 222,987 (7.8\%, 7.8--7.9) & 587,537 (6.3\%, 6.3--6.3) \\
+\quad Added and deleted & 577,133 (20.3\%, 20.3--20.4) & 2,761,753 (29.5\%, 29.5--29.5) \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Statement group (denominator: edited pairs)}} \\
+Predefined statement changed & 445,390 (41.2\%, 41.1--41.3) & 2,365,788 (63.5\%, 63.5--63.6) \\
+Other statements only & 635,643 (58.8\%, 58.7--58.9) & 1,358,500 (36.5\%, 36.4--36.5) \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Model-estimated edit meaning (denominator: edited pairs)}} \\
 Classified & 1,081,033 (100.0\%, >99.9--100.0) & 3,724,288 (100.0\%, >99.9--100.0) \\
-Preferential & 194,841 (18.0\%, 18.0--18.1) & 356,192 (9.6\%, 9.5--9.6) \\
+Without a valid label & 0 (0.0\%, 0.0--<0.1) & 0 (0.0\%, 0.0--<0.1) \\
 Factual & 886,192 (82.0\%, 81.9--82.0) & 3,368,095 (90.4\%, 90.4--90.5) \\
+Preferential & 194,841 (18.0\%, 18.0--18.1) & 356,192 (9.6\%, 9.5--9.6) \\
 Uncertain & 0 (0.0\%, 0.0--<0.1) & 1 (<0.1\%, 0.0--<0.1) \\
 \bottomrule\end{tabular}
 \par\smallskip
-\begin{minipage}{\linewidth}\footnotesize Cells give counts; parentheses give percentages and 95\% Wilson confidence intervals in percent. Linked patients and ECGs per patient summarize retained pairs linked to a patient identifier in source metadata. The denominator is all retained pairs for edited, all edited pairs for classification coverage and missing labels, and all classified pairs for the three model categories.\end{minipage}
+\begin{minipage}{\linewidth}\footnotesize Values are counts with percentages and 95\% Wilson confidence intervals. Patient counts and the median and interquartile range (IQR) of ECGs per patient include retained pairs linked to a patient identifier. Predefined statements refer to the 69 diagnostic statements from Chiu et al.\end{minipage}
 \end{table}
 
 \clearpage
 
-\section*{Legends}
+\section*{Figures}
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{generated/overall_edits.pdf}
-\caption{Report edit types and LLM classifications across AGH and HEEDB. A shows literal edit types among all retained report pairs. B shows LLM edit categories among classified edited pairs. C shows LLM categories stratified by literal edit type (Supplementary Table~S2).}\label{fig:overall_edits}
-\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Three-panel stacked bar chart comparing AGH and HEEDB across literal edit types, overall LLM categories, and LLM categories within added-only, deleted-only, and combined edits.\end{minipage}
-\end{figure}
-
-\begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{generated/clinical_categories.pdf}
-\caption{Clinical categories of report edits, ordered by mean literal edit rate. A shows the percentage of pairs mentioning a category with a change in that category (N/A* denotes edited pairs outside the 69 predefined statements, which have no mention denominator). B shows the percentage of classified edits in each category labelled factual at the report level. A pair can contribute to several categories. Horizontal bars show 95\% Wilson intervals; where not visible, intervals fall within the symbol width.}\label{fig:clinical_categories}
-\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Two-panel dot plot of nine clinical categories plus other statements only. Crimson circles show AGH and slate squares show HEEDB on a 0 to 100 percent scale.\end{minipage}
+\includegraphics[width=\linewidth]{generated/quarterly_edits.pdf}
+\caption{Multi-decade quarterly edit rates among retained report pairs with a usable date (calendar quarters with at least five pairs). Lines show overall edit rate (any edit) alongside model-estimated factual and preferential edit rates by report edit date in AGH (A; 1997--2022) and privacy-shifted acquisition date in HEEDB (B; 1980--2023).}\label{fig:quarterly_edits}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Two-panel time-series line plot showing quarterly percentages of retained ECG report pairs with any edit, model-estimated factual edits, and model-estimated preferential edits for AGH (1997 to 2022) and HEEDB (1980 to 2023).\end{minipage}
 \end{figure}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{generated/statement_highlights.pdf}
-\caption{Top 15 predefined diagnostic statements by combined edited report pairs across AGH and HEEDB, ordered by mean literal edit rate. A shows the literal edit rate among pairs mentioning each statement. B shows positive predictive value (PPV) of the automated statement against the physician-reviewed report. Horizontal bars show 95\% Wilson intervals; where not visible, intervals fall within the symbol width.}\label{fig:statement_highlights}
-\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Two-panel dot plot of the 15 most edited ECG statements comparing AGH circles and HEEDB squares on edit rate and automated PPV from 0 to 100 percent.\end{minipage}
+\caption{The 15 most frequently edited predefined diagnostic statements from Chiu et al. across both datasets, ordered by mean edit rate. A shows the statement edit rate among pairs mentioning each exact statement in either report. B shows text-based positive predictive value (PPV): exact-match retention in the physician report among automated reports mentioning the statement. Horizontal lines show 95\% Wilson confidence intervals; narrow intervals fall within the markers.}\label{fig:statement_highlights}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Two-panel dot plot comparing AGH circles and HEEDB squares on statement edit rate and text-based automated PPV from 0 to 100 percent across the 15 most edited predefined ECG statements.\end{minipage}
 \end{figure}
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{generated/quarterly_edits.pdf}
-\caption{Quarterly report edit rates by dataset. Any edit includes all retained, dated pairs in eligible quarters (\(n \ge 5\)). Factual and preferential rates exclude edited pairs without a valid model response.}\label{fig:quarterly_edits}
-\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Two-panel time-series chart showing AGH edit dates and HEEDB shifted acquisition dates, each plotting quarterly percentages for any edit, factual edits, and preferential edits.\end{minipage}
+\includegraphics[width=\linewidth]{generated/other_statements.pdf}
+\caption{The 20 most frequently changed statements among edits confined to statements outside the 69 predefined terms (\textit{other statements only}) in AGH (A) and HEEDB (B). Stacked bars show the percentage of other-only edited pairs changing each statement, split by model label (preferential or factual). A pair may change more than one statement. Direction indicates the dominant change (\(-\) deleted, \(+\) added, \(\pm\) mixed) with the percentage deleted, highlighting unmapped clinical findings, administrative banners, summary tags, phrase-filter misses, and HEEDB code-to-text parsing fragments.}\label{fig:other_statements}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Two horizontal stacked bar panels showing the 20 most frequently changed non-predefined statements in AGH and HEEDB, with pair counts, preferential percentages, and change directions.\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{generated/overall_edits.pdf}
+\caption{Model-estimated percentage of classified edits labelled factual. The first three rows group edited pairs by literal edit type. The last two rows partition the same edited pairs by whether any of the 69 predefined diagnostic statements changed or only other statements changed. Horizontal lines show 95\% Wilson confidence intervals (CI); narrow intervals fall within the markers.}\label{fig:overall_edits}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Dot plot comparing AGH circles and HEEDB squares on the percentage of classified edits labelled factual across three literal edit types and two statement-coverage groups.\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{generated/physician_agreement_by_edit.pdf}
+\caption{Agreement between Qwen3.8-27B and the physician majority in the blinded review of 300 predefined-statement edits (296 pairs with three ratings and a strict majority). A shows exact agreement by dataset and model label. B shows an exploratory post hoc breakdown of model-labelled preferential edits by literal edit type: paired additions and deletions versus one-sided additions only or deletions only. Horizontal lines show 95\% Wilson confidence intervals.}\label{fig:agreement}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Two-panel dot plot comparing AGH circles and HEEDB squares on exact model--physician agreement by model label in Panel A and across paired versus one-sided preferential edits in Panel B.\end{minipage}
 \end{figure}

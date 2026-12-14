@@ -296,7 +296,7 @@ def supplementary_figures(stats, trends):
     )]
     top_terms = top_edited_terms(stats["terms"], list(SOURCE_NAMES))
     if top_terms:
-        references.append(r"statement (Figure~\ref{fig:s-statement_highlights})")
+        references.append(r"predefined statement (Figure~\ref{fig:s-statement_highlights})")
         figures.append(_figure(
             "statement_highlights",
             f"The {len(top_terms)} most frequently edited predefined statements across both datasets. "
@@ -307,16 +307,15 @@ def supplementary_figures(stats, trends):
             label_prefix="fig:s-",
         ))
     if stats.get("other_statements"):
-        references.append(r"non-predefined statement (Figure~\ref{fig:s-other_statements})")
+        references.append(r"other statements only (Figure~\ref{fig:s-other_statements})")
         figures.append(_figure(
             "other_statements",
-            "The 20 most frequently changed statements among edits confined to statements outside the "
-            "69 predefined terms. Bars show the percentage of other-statements-only edited pairs "
-            "changing each statement, split by model label (preferential or factual). A pair may "
-            "change more than one statement. Direction gives the dominant change type "
-            r"(\(-\) deleted, \(+\) added, \(\pm\) mixed) with the percentage deleted.",
-            "Two stacked bar panels show AGH (A) and HEEDB (B) with pair counts, preferential "
-            "percentages and edit directions.",
+            "The 20 most frequently edited statements among edits confined to other statements only "
+            "(outside the 69 predefined statements). Bars show the percentage of classified edits in "
+            "other statements only that added or deleted each statement, split by model label "
+            "(factual or preferential). A report pair may contribute to more than one statement.",
+            "Stacked horizontal bars show AGH (A) and HEEDB (B) with classified edit counts and "
+            "the percentage labelled factual.",
             label_prefix="fig:s-",
         ))
     if any(b["used"] for series in trends["overall"].values() for b in series["bins"]):
