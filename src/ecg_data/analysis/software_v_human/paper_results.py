@@ -19,6 +19,10 @@ from ecg_data.analysis.software_v_human.analyze_annotations import (
     load_extracted_json,
     plot_figure_4_agreement,
 )
+from ecg_data.analysis.software_v_human.other_statements import (
+    plot_other_statements,
+    write_other_statements_csv,
+)
 from ecg_data.analysis.software_v_human.plot_llm_edits import (
     CHANGE_NAMES,
     CHANGES,
@@ -300,6 +304,19 @@ def supplementary_figures(stats, trends):
             "(PPV) among automated reports mentioning the statement, using the reviewed report as reference. "
             r"Horizontal lines show 95\% Wilson intervals.",
             "Circles show AGH and squares show HEEDB. Statements are ordered by mean edit rate.",
+            label_prefix="fig:s-",
+        ))
+    if stats.get("other_statements"):
+        references.append(r"non-predefined statement (Figure~\ref{fig:s-other_statements})")
+        figures.append(_figure(
+            "other_statements",
+            "The 20 most frequently changed statements among edits confined to statements outside the "
+            "69 predefined terms. Bars show the percentage of other-statements-only edited pairs "
+            "changing each statement, split by model label (preferential or factual). A pair may "
+            "change more than one statement. Direction gives the dominant change type "
+            r"(\(-\) deleted, \(+\) added, \(\pm\) mixed) with the percentage deleted.",
+            "Two stacked bar panels show AGH (A) and HEEDB (B) with pair counts, preferential "
+            "percentages and edit directions.",
             label_prefix="fig:s-",
         ))
     if any(b["used"] for series in trends["overall"].values() for b in series["bins"]):
@@ -707,6 +724,8 @@ def write_displays(output, stats, trends, reviews):
         plot_factual_edits(stats, output / "overall_edits.pdf")
         plot_figure_3_categories(stats["clinical_categories"], output / "clinical_categories.pdf")
         plot_figure_statements(stats["terms"], output / "statement_highlights.pdf")
+        if stats.get("other_statements"):
+            plot_other_statements(stats["other_statements"], output / "other_statements.pdf", top_k=20)
         if any(b["used"] for series in trends["overall"].values() for b in series["bins"]):
             plot_figure_2_temporal(trends["overall"], output / "quarterly_edits.pdf")
         if reviews:
@@ -741,13 +760,17 @@ def write_bundle(output, stats, trends, reviews):
         (staging / "time_trends/trends.json").write_text(json.dumps(trends, allow_nan=False) + "\n")
         export_tables(stats, staging)
         write_coverage_data(staging / "tables/table_statement_coverage.csv", stats)
+        if stats.get("other_statements"):
+            write_other_statements_csv(stats["other_statements"], staging / "tables/table_other_statements.csv")
         if reviews:
             (staging / "annotation_statistics.json").write_text(json.dumps(reviews, allow_nan=False, indent=2) + "\n")
             write_review_data(staging / "tables/table_reviews.csv", reviews)
         write_displays(staging / "generated", stats, trends, reviews)
 
-        optional = ("generated/statement_highlights.pdf", "generated/quarterly_edits.pdf",
-                    "generated/agreement.pdf", "annotation_statistics.json", "tables/table_reviews.csv")
+        optional = ("generated/statement_highlights.pdf", "generated/other_statements.pdf",
+                    "generated/quarterly_edits.pdf", "generated/agreement.pdf",
+                    "annotation_statistics.json", "tables/table_reviews.csv",
+                    "tables/table_other_statements.csv")
         for name in optional:
             if not (staging / name).exists():
                 (output / name).unlink(missing_ok=True)

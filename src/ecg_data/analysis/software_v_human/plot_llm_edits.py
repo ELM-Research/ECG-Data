@@ -30,6 +30,10 @@ from tqdm import tqdm
 
 from ecg_data.analysis.software_v_human.edits import CHANGES
 from ecg_data.analysis.software_v_human.llm_edits import CATEGORIES, SOURCES, STATUSES, TERM_METRICS, _count, summarize
+from ecg_data.analysis.software_v_human.other_statements import (
+    OtherStatementCounts,
+    build_other_statement_rows,
+)
 from ecg_data.analysis.software_v_human.statistics import (
     ALPHA,
     compare_distributions,
@@ -120,7 +124,7 @@ HEED_ROOT = Path("/p01/whan/data/HEED")  # Metadata location in the reference an
 MIN_N = 5
 DAYS_PER_YEAR = 365.25
 # Bump when cached counts or their analysis change; styling can reuse them.
-ANALYSIS_VERSION = 4
+ANALYSIS_VERSION = 5
 
 
 @dataclass
@@ -146,6 +150,7 @@ class ExtraCounts:
         self.change_by_category = defaultdict(lambda: defaultdict(Counter))
         self.change_skipped = defaultdict(Counter)
         self.clinical = defaultdict(lambda: defaultdict(Counter))
+        self.other_statements = OtherStatementCounts(self.term_to_category)
 
     def count(self, record):
         source = record["source"]
@@ -201,6 +206,7 @@ class ExtraCounts:
             if category in CATEGORIES:
                 other["classified"] += 1
                 other[category] += 1
+                self.other_statements.count_other_only(source, change, category, added, deleted)
             elif status == "skipped":
                 other["skipped"] += 1
 
@@ -215,6 +221,7 @@ class ExtraCounts:
                 source: {cat: dict(cnt) for cat, cnt in by_cat.items()}
                 for source, by_cat in self.clinical.items()
             },
+            "other_statements": self.other_statements.to_cache(),
         }
 
     def load_cache(self, payload):
@@ -226,6 +233,7 @@ class ExtraCounts:
         for source, by_cat in payload.get("clinical", {}).items():
             for cat, cnt in by_cat.items():
                 self.clinical[source][cat].update(cnt)
+        self.other_statements.load_cache(payload.get("other_statements", {}))
 
 
 def count_statements(record, groups, labels, statements, examples=0):
@@ -1681,6 +1689,7 @@ def build_statistics(results, groups, extras, trends_payload, selections):
         "dataset_comparisons": dataset_comparisons,
         "edit_type_by_category": edit_type_by_category,
         "clinical_categories": clinical_categories,
+        "other_statements": build_other_statement_rows(extras.other_statements),
         "terms": terms_stats,
         "time_trends_summary": {
             source: {
