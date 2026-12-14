@@ -218,5 +218,3 @@ src/ecg_data/analysis/software_v_human/results/
 *.json
 *.jsonl
 
-# Portable aggregate results for the ECG edit-rate paper
-/edit_rate_results/

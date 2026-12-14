@@ -1,0 +1,38 @@
+\clearpage
+
+\begin{table}[htbp]\centering\small
+\caption{Report edits and model classifications by dataset.}\label{tab:cohort}
+\begin{tabular}{@{}lcc@{}}\toprule
+Report pairs & AGH & HEEDB \\
+\midrule
+Pairs assessed & 3,165,315 & 9,424,150 \\
+Excluded & 324,540 & 55,703 \\
+Retained & 2,840,775 & 9,368,447 \\
+Linked patients & 768,124 & 2,033,976 \\
+ECGs per patient, median (IQR) & 2 (1--4) & 2 (1--4) \\
+Edited & 1,081,033 (38.1\%, 38.0--38.1) & 3,724,288 (39.8\%, 39.7--39.8) \\
+Without a valid label & 0 (0.0\%, 0.0--<0.1) & 0 (0.0\%, 0.0--<0.1) \\
+Classified & 1,081,033 (100.0\%, >99.9--100.0) & 3,724,288 (100.0\%, >99.9--100.0) \\
+Preferential & 194,841 (18.0\%, 18.0--18.1) & 356,192 (9.6\%, 9.5--9.6) \\
+Factual & 886,192 (82.0\%, 81.9--82.0) & 3,368,095 (90.4\%, 90.4--90.5) \\
+Uncertain & 0 (0.0\%, 0.0--<0.1) & 1 (<0.1\%, 0.0--<0.1) \\
+\bottomrule\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize Percentages include 95\% Wilson confidence intervals. The denominator is all retained pairs for edits, all edits for classification coverage and missing labels, and all classified edits for the three model labels. Patient counts and the median and interquartile range (IQR) of ECGs per patient include only retained pairs with a patient identifier.\end{minipage}
+\end{table}
+
+\clearpage
+
+\section*{Legends}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{generated/overall_edits.pdf}
+\caption{Proportion of classified edits labelled factual by the model. The first three groups describe literal changes. The last two groups divide the same pairs by whether any of the 69 predefined statements changed. Horizontal lines show 95\% Wilson confidence intervals (CI). Narrow intervals may fall within the markers.}\label{fig:overall_edits}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Circles show AGH and squares show HEEDB. Each row gives the number of classified edits and the percentage labelled factual for that group.\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{generated/agreement.pdf}
+\caption{Agreement between the model and the physician majority in the review sample. Matches count identical labels among fully rated pairs with a majority. Horizontal lines show 95\% Wilson confidence intervals.}\label{fig:agreement}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Circles show AGH and squares show HEEDB. Rows compare exact agreement for edits the model labelled factual or preferential.\end{minipage}
+\end{figure}

@@ -1,0 +1,139 @@
+dataset,clinical_category,term,mentioned,retained,added,deleted,edited,edit_rate_pct,edit_rate_ci_low,edit_rate_ci_high,ppv_pct,ppv_ci_low,ppv_ci_high,llm_preferential,llm_factual,llm_uncertain,factual_of_decisive_pct,factual_ci_low,factual_ci_high,added_factual_pct,deleted_factual_pct
+AGH,Sinus rhythm,sinus rhythm,364676,326420,27189,11067,38256,10.49,10.39,10.59,96.72,96.66,96.78,1619,36637,0,95.77,95.56,95.97,94.12,99.82
+AGH,ECG measurements / patterns,left axis deviation,278993,252314,6946,19733,26679,9.56,9.45,9.67,92.75,92.65,92.84,35,26644,0,99.87,99.82,99.91,99.91,99.85
+AGH,ECG measurements / patterns,prolonged qt interval,8545,3899,1214,3432,4646,54.37,53.31,55.42,53.19,52.04,54.33,18,4628,0,99.61,99.39,99.75,99.51,99.65
+AGH,ECG measurements / patterns,low voltage qrs,157273,144627,3638,9008,12646,8.04,7.91,8.18,94.14,94.02,94.25,11,12635,0,99.91,99.84,99.95,99.92,99.91
+AGH,ECG measurements / patterns,st elevation,58,0,58,0,58,100.00,93.79,100.00,,,,0,58,0,100.00,93.79,100.00,100.00,
+AGH,ECG measurements / patterns,nonspecific st abnormality,87128,61236,17874,8018,25892,29.72,29.41,30.02,88.42,88.18,88.66,225,25667,0,99.13,99.01,99.24,99.98,97.24
+AGH,ECG measurements / patterns,right axis deviation,18497,11642,5645,1210,6855,37.06,36.37,37.76,90.59,90.07,91.08,43,6812,0,99.37,99.16,99.53,99.27,99.83
+AGH,ECG measurements / patterns,early repolarization,12344,5042,6302,1000,7302,59.15,58.28,60.02,83.45,82.49,84.36,17,7285,0,99.77,99.63,99.85,99.90,98.90
+AGH,ECG measurements / patterns,indeterminate axis,4145,2734,178,1233,1411,34.04,32.61,35.50,68.92,67.46,70.34,0,1411,0,100.00,99.73,100.00,100.00,100.00
+AGH,ECG measurements / patterns,st depression,32,0,32,0,32,100.00,89.28,100.00,,,,0,32,0,100.00,89.28,100.00,100.00,
+AGH,Abnormal rhythms,sinus tachycardia,267998,244953,6878,16167,23045,8.60,8.49,8.71,93.81,93.72,93.90,3,23042,0,99.99,99.96,100.00,99.99,99.99
+AGH,Abnormal rhythms,sinus bradycardia,307039,297860,5305,3874,9179,2.99,2.93,3.05,98.72,98.68,98.76,6,9173,0,99.93,99.86,99.97,99.96,99.90
+AGH,Abnormal rhythms,atrial fibrillation,262806,214777,26941,21088,48029,18.28,18.13,18.42,91.06,90.94,91.17,18,48011,0,99.96,99.94,99.98,100.00,99.91
+AGH,Abnormal rhythms,junctional rhythm,28034,8087,1559,18388,19947,71.15,70.62,71.68,30.55,29.99,31.10,1,19946,0,99.99,99.97,100.00,100.00,99.99
+AGH,Abnormal rhythms,atrial flutter,36636,23767,7807,5062,12869,35.13,34.64,35.62,82.44,82.00,82.88,3,12866,0,99.98,99.93,99.99,100.00,99.94
+AGH,Abnormal rhythms,supraventricular tachycardia,9233,5234,2517,1482,3999,43.31,42.30,44.33,77.93,76.93,78.91,0,3999,0,100.00,99.90,100.00,100.00,100.00
+AGH,Abnormal rhythms,wide qrs tachycardia,4083,1962,254,1867,2121,51.95,50.41,53.48,51.24,49.66,52.82,1,2120,0,99.95,99.73,99.99,100.00,99.95
+AGH,Abnormal rhythms,idioventricular rhythm,797,383,138,276,414,51.94,48.48,55.40,58.12,54.32,61.83,0,414,0,100.00,99.08,100.00,100.00,100.00
+AGH,Abnormal rhythms,narrow qrs tachycardia,71,9,37,25,62,87.32,77.63,93.19,26.47,14.60,43.12,0,62,0,100.00,94.17,100.00,100.00,100.00
+AGH,Abnormal rhythms,ventricular tachycardia,390,0,390,0,390,100.00,99.02,100.00,,,,0,390,0,100.00,99.02,100.00,100.00,
+AGH,Abnormal rhythms,ectopic atrial rhythm,1626,134,1450,42,1492,91.76,90.32,93.00,76.14,69.32,81.83,1,1491,0,99.93,99.62,99.99,99.93,100.00
+AGH,Abnormal rhythms,undetermined rhythm,43251,4362,905,37984,38889,89.91,89.63,90.19,10.30,10.01,10.59,0,38889,0,100.00,99.99,100.00,100.00,100.00
+AGH,Premature beats,premature ventricular complexes,150981,119092,11141,20748,31889,21.12,20.92,21.33,85.16,84.98,85.35,43,31846,0,99.87,99.82,99.90,99.97,99.81
+AGH,Premature beats,premature atrial complexes,103848,78367,14014,11467,25481,24.54,24.28,24.80,87.24,87.02,87.45,21,25460,0,99.92,99.87,99.95,99.99,99.83
+AGH,Premature beats,fusion complexes,29615,13879,48,15688,15736,53.14,52.57,53.70,46.94,46.37,47.51,2,15734,0,99.99,99.95,100.00,100.00,99.99
+AGH,Premature beats,supraventricular complexes,463,278,62,123,185,39.96,35.60,44.48,69.33,64.65,73.64,0,185,0,100.00,97.97,100.00,100.00,100.00
+AGH,Conduction disorders,right bundle branch block,172778,157730,6784,8264,15048,8.71,8.58,8.84,95.02,94.92,95.13,2,15046,0,99.99,99.95,100.00,99.99,99.99
+AGH,Conduction disorders,1st degree av block,5670,0,5670,0,5670,100.00,99.93,100.00,,,,84,5586,0,98.52,98.17,98.80,98.52,
+AGH,Conduction disorders,nonspecific intraventricular block,54528,32728,263,21537,21800,39.98,39.57,40.39,60.31,59.90,60.72,2,21798,0,99.99,99.97,100.00,100.00,99.99
+AGH,Conduction disorders,left anterior fascicular block,89245,77960,4336,6949,11285,12.64,12.43,12.86,91.82,91.63,92.00,1,11284,0,99.99,99.95,100.00,99.98,100.00
+AGH,Conduction disorders,left bundle branch block,91221,76687,7886,6648,14534,15.93,15.70,16.17,92.02,91.84,92.20,8,14526,0,99.94,99.89,99.97,99.97,99.91
+AGH,Conduction disorders,wide qrs rhythm,13011,3124,77,9810,9887,75.99,75.25,76.72,24.15,23.42,24.90,3,9884,0,99.97,99.91,99.99,100.00,99.97
+AGH,Conduction disorders,bifascicular block,71,0,71,0,71,100.00,94.87,100.00,,,,2,69,0,97.18,90.30,99.22,97.18,
+AGH,Conduction disorders,aberrant conduction,18510,10782,129,7599,7728,41.75,41.04,42.46,58.66,57.94,59.37,3,7725,0,99.96,99.89,99.99,100.00,99.96
+AGH,Conduction disorders,left posterior fascicular block,8692,6243,256,2193,2449,28.18,27.24,29.13,74.00,73.06,74.93,0,2449,0,100.00,99.84,100.00,100.00,100.00
+AGH,Conduction disorders,2nd degree av block,169,0,169,0,169,100.00,97.78,100.00,,,,0,169,0,100.00,97.78,100.00,100.00,
+AGH,Conduction disorders,complete heart block,360,0,360,0,360,100.00,98.94,100.00,,,,0,360,0,100.00,98.94,100.00,100.00,
+AGH,Conduction disorders,wpw pattern,4,0,4,0,4,100.00,51.01,100.00,,,,0,4,0,100.00,51.01,100.00,100.00,
+AGH,Conduction disorders,av dissociation,136,4,105,27,132,97.06,92.68,98.85,12.90,5.13,28.85,0,132,0,100.00,97.17,100.00,100.00,100.00
+AGH,Conduction disorders,complete av block,34,0,34,0,34,100.00,89.85,100.00,,,,0,34,0,100.00,89.85,100.00,100.00,
+AGH,Ischaemia related,inferior infarct,298664,236462,16766,45436,62202,20.83,20.68,20.97,83.88,83.75,84.02,12,62190,0,99.98,99.97,99.99,99.99,99.98
+AGH,Ischaemia related,anterior infarct,168887,115209,4831,48847,53678,31.78,31.56,32.01,70.23,70.00,70.45,7,53671,0,99.99,99.97,99.99,100.00,99.99
+AGH,Ischaemia related,septal infarct,152596,121056,8906,22634,31540,20.67,20.47,20.87,84.25,84.06,84.44,5,31535,0,99.98,99.96,99.99,99.98,99.99
+AGH,Ischaemia related,acute mi,33,0,33,0,33,100.00,89.57,100.00,,,,0,33,0,100.00,89.57,100.00,100.00,
+AGH,Ischaemia related,lateral infarct,43546,25265,1390,16891,18281,41.98,41.52,42.45,59.93,59.46,60.40,2,18279,0,99.99,99.96,100.00,100.00,99.99
+AGH,Ischaemia related,anterolateral infarct,40180,29619,1817,8744,10561,26.28,25.86,26.72,77.21,76.78,77.62,1,10560,0,99.99,99.95,100.00,100.00,99.99
+AGH,Ischaemia related,anteroseptal infarct,62823,51962,2507,8354,10861,17.29,16.99,17.59,86.15,85.87,86.42,4,10857,0,99.96,99.91,99.99,100.00,99.95
+AGH,Ischaemia related,stemi,4546,2409,3,2134,2137,47.01,45.56,48.46,53.03,51.57,54.47,76,2061,0,96.44,95.57,97.15,100.00,96.44
+AGH,Ischaemia related,posterior infarct,2185,518,1321,346,1667,76.29,74.46,78.03,59.95,56.65,63.17,0,1667,0,100.00,99.77,100.00,100.00,100.00
+AGH,Ischaemia related,lateral injury pattern,3502,2107,16,1379,1395,39.83,38.22,41.47,60.44,58.81,62.05,0,1395,0,100.00,99.73,100.00,100.00,100.00
+AGH,Ischaemia related,inferior injury pattern,2559,1250,101,1208,1309,51.15,49.22,53.09,50.85,48.88,52.83,0,1309,0,100.00,99.71,100.00,100.00,100.00
+AGH,Ischaemia related,inferolateral injury pattern,614,317,66,231,297,48.37,44.44,52.32,57.85,53.67,61.91,0,297,0,100.00,98.72,100.00,100.00,100.00
+AGH,Ischaemia related,anterior injury pattern,840,359,58,423,481,57.26,53.89,60.57,45.91,42.44,49.41,0,481,0,100.00,99.21,100.00,100.00,100.00
+AGH,Ischaemia related,anterolateral injury pattern,611,318,117,176,293,47.95,44.02,51.92,64.37,60.05,68.47,0,293,0,100.00,98.71,100.00,100.00,100.00
+AGH,Cardiac hypertrophy / enlargement,left ventricular hypertrophy,118153,95025,6207,16921,23128,19.57,19.35,19.80,84.88,84.67,85.09,34,23094,0,99.85,99.79,99.89,99.68,99.92
+AGH,Cardiac hypertrophy / enlargement,left atrial enlargement,186183,167411,8123,10649,18772,10.08,9.95,10.22,94.02,93.91,94.13,24,18748,0,99.87,99.81,99.91,99.85,99.89
+AGH,Cardiac hypertrophy / enlargement,right ventricular hypertrophy,12660,7513,401,4746,5147,40.66,39.80,41.51,61.29,60.42,62.14,3,5144,0,99.94,99.83,99.98,99.25,100.00
+AGH,Cardiac hypertrophy / enlargement,right atrial enlargement,13273,11161,484,1628,2112,15.91,15.30,16.54,87.27,86.68,87.84,3,2109,0,99.86,99.58,99.95,99.79,99.88
+AGH,Cardiac hypertrophy / enlargement,biventricular hypertrophy,795,310,13,472,485,61.01,57.57,64.34,39.64,36.27,43.11,0,485,0,100.00,99.21,100.00,100.00,100.00
+AGH,Cardiac hypertrophy / enlargement,biatrial enlargement,10969,9823,354,792,1146,10.45,9.89,11.03,92.54,92.02,93.02,1,1145,0,99.91,99.51,99.98,100.00,99.87
+AGH,Pacemaker related,electronic atrial pacemaker,11045,8308,588,2149,2737,24.78,23.98,25.59,79.45,78.66,80.21,15,2722,0,99.45,99.10,99.67,100.00,99.30
+AGH,Pacemaker related,electronic ventricular pacemaker,38413,25526,6355,6532,12887,33.55,33.08,34.02,79.62,79.18,80.06,6,12881,0,99.95,99.90,99.98,100.00,99.91
+AGH,Pacemaker related,suspect unspecified pacemaker failure,0,0,0,0,0,,,,,,,0,0,0,,,,,
+AGH,Pacemaker related,atrial tracking ventricular paced rhythm,0,0,0,0,0,,,,,,,0,0,0,,,,,
+AGH,Specific disease patterns,digitalis effect,5906,0,5906,0,5906,100.00,99.93,100.00,,,,8,5898,0,99.86,99.73,99.93,99.86,
+AGH,Specific disease patterns,pulmonary disease pattern,18367,10191,112,8064,8176,44.51,43.80,45.23,55.83,55.10,56.54,1,8175,0,99.99,99.93,100.00,99.11,100.00
+AGH,Specific disease patterns,acute pericarditis,1287,634,22,631,653,50.74,48.01,53.46,50.12,47.37,52.87,2,651,0,99.69,98.89,99.92,100.00,99.68
+AGH,Specific disease patterns,dextrocardia,40,4,21,15,36,90.00,76.95,96.04,21.05,8.51,43.33,0,36,0,100.00,90.36,100.00,100.00,100.00
+AGH,Specific disease patterns,brugada pattern,1,0,1,0,1,100.00,20.65,100.00,,,,0,1,0,100.00,20.65,100.00,100.00,
+HEEDB,Sinus rhythm,sinus rhythm,1348790,886958,339416,122416,461832,34.24,34.16,34.32,87.87,87.81,87.94,10399,451432,1,97.75,97.71,97.79,97.17,99.36
+HEEDB,ECG measurements / patterns,left axis deviation,877470,664020,72744,140706,213450,24.33,24.24,24.42,82.52,82.43,82.60,423,213026,1,99.80,99.78,99.82,99.88,99.76
+HEEDB,ECG measurements / patterns,prolonged qt interval,0,0,0,0,0,,,,,,,0,0,0,,,,,
+HEEDB,ECG measurements / patterns,low voltage qrs,479762,351041,36401,92320,128721,26.83,26.70,26.96,79.18,79.06,79.30,7,128714,0,99.99,99.99,100.00,99.98,100.00
+HEEDB,ECG measurements / patterns,st elevation,0,0,0,0,0,,,,,,,0,0,0,,,,,
+HEEDB,ECG measurements / patterns,nonspecific st abnormality,1237154,320044,835668,81442,917110,74.13,74.05,74.21,79.71,79.59,79.84,31,917079,0,100.00,100.00,100.00,100.00,99.99
+HEEDB,ECG measurements / patterns,right axis deviation,189891,140001,35656,14234,49890,26.27,26.08,26.47,90.77,90.63,90.91,141,49749,0,99.72,99.67,99.76,99.92,99.21
+HEEDB,ECG measurements / patterns,early repolarization,202962,66811,75129,61022,136151,67.08,66.88,67.29,52.26,51.99,52.54,85,136066,0,99.94,99.92,99.95,99.89,100.00
+HEEDB,ECG measurements / patterns,indeterminate axis,19286,9229,4806,5251,10057,52.15,51.44,52.85,63.74,62.95,64.52,2,10055,0,99.98,99.93,99.99,99.96,100.00
+HEEDB,ECG measurements / patterns,st depression,0,0,0,0,0,,,,,,,0,0,0,,,,,
+HEEDB,Abnormal rhythms,sinus tachycardia,889640,785026,47221,57393,104614,11.76,11.69,11.83,93.19,93.13,93.24,1,104613,0,100.00,99.99,100.00,100.00,100.00
+HEEDB,Abnormal rhythms,sinus bradycardia,1145107,1024314,64508,56285,120793,10.55,10.49,10.61,94.79,94.75,94.83,46,120747,0,99.96,99.95,99.97,99.93,100.00
+HEEDB,Abnormal rhythms,atrial fibrillation,786156,634932,105619,45605,151224,19.24,19.15,19.32,93.30,93.24,93.36,3,151221,0,100.00,99.99,100.00,100.00,100.00
+HEEDB,Abnormal rhythms,junctional rhythm,97305,37913,13023,46369,59392,61.04,60.73,61.34,44.98,44.65,45.32,3,59389,0,99.99,99.99,100.00,99.99,100.00
+HEEDB,Abnormal rhythms,atrial flutter,132886,75419,38217,19250,57467,43.25,42.98,43.51,79.67,79.41,79.92,15,57452,0,99.97,99.96,99.98,99.97,99.99
+HEEDB,Abnormal rhythms,supraventricular tachycardia,36933,13713,20172,3048,23220,62.87,62.38,63.36,81.81,81.22,82.39,3,23217,0,99.99,99.96,100.00,99.99,100.00
+HEEDB,Abnormal rhythms,wide qrs tachycardia,21105,8286,8214,4605,12819,60.74,60.08,61.40,64.28,63.45,65.10,0,12819,0,100.00,99.97,100.00,100.00,100.00
+HEEDB,Abnormal rhythms,idioventricular rhythm,3622,1080,1877,665,2542,70.18,68.67,71.65,61.89,59.59,64.14,0,2542,0,100.00,99.85,100.00,100.00,100.00
+HEEDB,Abnormal rhythms,narrow qrs tachycardia,7893,68,7641,184,7825,99.14,98.91,99.32,26.98,21.88,32.78,0,7825,0,100.00,99.95,100.00,100.00,100.00
+HEEDB,Abnormal rhythms,ventricular tachycardia,13085,1234,11839,12,11851,90.57,90.06,91.06,99.04,98.32,99.45,4,11847,0,99.97,99.91,99.99,99.97,100.00
+HEEDB,Abnormal rhythms,ectopic atrial rhythm,61158,23227,12240,25691,37931,62.02,61.64,62.41,47.48,47.04,47.92,0,37931,0,100.00,99.99,100.00,100.00,100.00
+HEEDB,Abnormal rhythms,undetermined rhythm,122969,21084,2006,99879,101885,82.85,82.64,83.06,17.43,17.22,17.64,1,101884,0,100.00,99.99,100.00,100.00,100.00
+HEEDB,Premature beats,premature ventricular complexes,466050,330628,47124,88298,135422,29.06,28.93,29.19,78.92,78.80,79.05,10,135412,0,99.99,99.99,100.00,99.98,100.00
+HEEDB,Premature beats,premature atrial complexes,327758,214563,64584,48611,113195,34.54,34.37,34.70,81.53,81.38,81.68,3,113192,0,100.00,99.99,100.00,100.00,100.00
+HEEDB,Premature beats,fusion complexes,93567,52420,1102,40045,41147,43.98,43.66,44.29,56.69,56.37,57.01,2,41145,0,100.00,99.98,100.00,99.82,100.00
+HEEDB,Premature beats,supraventricular complexes,3494,738,2419,337,2756,78.88,77.49,80.20,68.65,65.82,71.35,15,2741,0,99.46,99.10,99.67,99.42,99.70
+HEEDB,Conduction disorders,right bundle branch block,577149,518525,31388,27236,58624,10.16,10.08,10.24,95.01,94.95,95.07,6,58618,0,99.99,99.98,100.00,99.99,99.99
+HEEDB,Conduction disorders,1st degree av block,0,0,0,0,0,,,,,,,0,0,0,,,,,
+HEEDB,Conduction disorders,nonspecific intraventricular block,111230,37746,9059,64425,73484,66.06,65.79,66.34,36.94,36.65,37.24,1,73483,0,100.00,99.99,100.00,99.99,100.00
+HEEDB,Conduction disorders,left anterior fascicular block,222550,177441,39566,5543,45109,20.27,20.10,20.44,96.97,96.89,97.05,4,45105,0,99.99,99.98,100.00,99.99,100.00
+HEEDB,Conduction disorders,left bundle branch block,286818,232170,37629,17019,54648,19.05,18.91,19.20,93.17,93.07,93.27,9,54639,0,99.98,99.97,99.99,99.98,100.00
+HEEDB,Conduction disorders,wide qrs rhythm,48487,19666,482,28339,28821,59.44,59.00,59.88,40.97,40.53,41.41,15,28806,0,99.95,99.91,99.97,100.00,99.95
+HEEDB,Conduction disorders,bifascicular block,0,0,0,0,0,,,,,,,0,0,0,,,,,
+HEEDB,Conduction disorders,aberrant conduction,53694,33786,3784,16124,19908,37.08,36.67,37.49,67.69,67.28,68.10,0,19908,0,100.00,99.98,100.00,100.00,100.00
+HEEDB,Conduction disorders,left posterior fascicular block,46584,33090,1875,11619,13494,28.97,28.56,29.38,74.01,73.60,74.42,4,13490,0,99.97,99.92,99.99,99.95,99.97
+HEEDB,Conduction disorders,2nd degree av block,0,0,0,0,0,,,,,,,0,0,0,,,,,
+HEEDB,Conduction disorders,complete heart block,2947,240,2707,0,2707,91.86,90.81,92.79,100.00,98.42,100.00,1,2706,0,99.96,99.79,99.99,99.96,
+HEEDB,Conduction disorders,wpw pattern,0,0,0,0,0,,,,,,,0,0,0,,,,,
+HEEDB,Conduction disorders,av dissociation,0,0,0,0,0,,,,,,,0,0,0,,,,,
+HEEDB,Conduction disorders,complete av block,0,0,0,0,0,,,,,,,0,0,0,,,,,
+HEEDB,Ischaemia related,inferior infarct,152295,129007,5358,17930,23288,15.29,15.11,15.47,87.80,87.63,87.96,5,23283,0,99.98,99.95,99.99,99.91,100.00
+HEEDB,Ischaemia related,anterior infarct,273251,116013,20152,137086,157238,57.54,57.36,57.73,45.84,45.64,46.03,2,157236,0,100.00,100.00,100.00,99.99,100.00
+HEEDB,Ischaemia related,septal infarct,426336,275493,8158,142685,150843,35.38,35.24,35.52,65.88,65.74,66.02,3,150840,0,100.00,99.99,100.00,99.96,100.00
+HEEDB,Ischaemia related,acute mi,0,0,0,0,0,,,,,,,0,0,0,,,,,
+HEEDB,Ischaemia related,lateral infarct,169356,97189,4392,67775,72167,42.61,42.38,42.85,58.92,58.68,59.15,6,72161,0,99.99,99.98,100.00,99.86,100.00
+HEEDB,Ischaemia related,anterolateral infarct,62517,27509,4911,30097,35008,56.00,55.61,56.39,47.75,47.35,48.16,0,35008,0,100.00,99.99,100.00,100.00,100.00
+HEEDB,Ischaemia related,anteroseptal infarct,181934,57954,94551,29429,123980,68.15,67.93,68.36,66.32,66.01,66.63,1,123979,0,100.00,100.00,100.00,100.00,100.00
+HEEDB,Ischaemia related,stemi,265,0,265,0,265,100.00,98.57,100.00,,,,0,265,0,100.00,98.57,100.00,100.00,
+HEEDB,Ischaemia related,posterior infarct,16926,9419,1638,5869,7507,44.35,43.60,45.10,61.61,60.84,62.38,5,7502,0,99.93,99.84,99.97,100.00,99.91
+HEEDB,Ischaemia related,lateral injury pattern,11225,5776,649,4800,5449,48.54,47.62,49.47,54.61,53.66,55.56,1,5448,0,99.98,99.90,100.00,99.85,100.00
+HEEDB,Ischaemia related,inferior injury pattern,32958,17060,3256,12642,15898,48.24,47.70,48.78,57.44,56.87,58.00,1,15897,0,99.99,99.96,100.00,100.00,99.99
+HEEDB,Ischaemia related,inferolateral injury pattern,3383,1298,1173,912,2085,61.63,59.98,63.26,58.73,56.67,60.77,0,2085,0,100.00,99.82,100.00,100.00,100.00
+HEEDB,Ischaemia related,anterior injury pattern,26773,13495,3360,9918,13278,49.59,49.00,50.19,57.64,57.00,58.27,0,13278,0,100.00,99.97,100.00,100.00,100.00
+HEEDB,Ischaemia related,anterolateral injury pattern,2883,1322,683,878,1561,54.14,52.32,55.96,60.09,58.03,62.12,0,1561,0,100.00,99.75,100.00,100.00,100.00
+HEEDB,Cardiac hypertrophy / enlargement,left ventricular hypertrophy,365747,223411,105342,36994,142336,38.92,38.76,39.07,85.79,85.66,85.93,117,142219,0,99.92,99.90,99.93,99.89,100.00
+HEEDB,Cardiac hypertrophy / enlargement,left atrial enlargement,827270,533618,197754,95898,293652,35.50,35.39,35.60,84.77,84.68,84.85,28,293624,0,99.99,99.99,99.99,99.99,100.00
+HEEDB,Cardiac hypertrophy / enlargement,right ventricular hypertrophy,68798,40171,18601,10026,28627,41.61,41.24,41.98,80.03,79.67,80.37,21,28606,0,99.93,99.89,99.95,99.89,100.00
+HEEDB,Cardiac hypertrophy / enlargement,right atrial enlargement,120330,93116,10512,16702,27214,22.62,22.38,22.85,84.79,84.58,85.00,9,27205,0,99.97,99.94,99.98,99.91,100.00
+HEEDB,Cardiac hypertrophy / enlargement,biventricular hypertrophy,16554,9897,3158,3499,6657,40.21,39.47,40.96,73.88,73.13,74.62,0,6657,0,100.00,99.94,100.00,100.00,100.00
+HEEDB,Cardiac hypertrophy / enlargement,biatrial enlargement,96340,78395,7093,10852,17945,18.63,18.38,18.87,87.84,87.62,88.05,3,17942,0,99.98,99.95,99.99,99.99,99.98
+HEEDB,Pacemaker related,electronic atrial pacemaker,49761,28464,4942,16355,21297,42.80,42.36,43.23,63.51,63.06,63.95,28,21269,0,99.87,99.81,99.91,99.86,99.87
+HEEDB,Pacemaker related,electronic ventricular pacemaker,68588,51688,12748,4152,16900,24.64,24.32,24.96,92.56,92.34,92.78,2,16898,0,99.99,99.96,100.00,99.98,100.00
+HEEDB,Pacemaker related,suspect unspecified pacemaker failure,0,0,0,0,0,,,,,,,0,0,0,,,,,
+HEEDB,Pacemaker related,atrial tracking ventricular paced rhythm,0,0,0,0,0,,,,,,,0,0,0,,,,,
+HEEDB,Specific disease patterns,digitalis effect,0,0,0,0,0,,,,,,,0,0,0,,,,,
+HEEDB,Specific disease patterns,pulmonary disease pattern,45861,33051,4932,7878,12810,27.93,27.52,28.34,80.75,80.37,81.13,126,12684,0,99.02,98.83,99.17,97.45,100.00
+HEEDB,Specific disease patterns,acute pericarditis,3830,1118,743,1969,2712,70.81,69.35,72.23,36.22,34.54,37.93,0,2712,0,100.00,99.86,100.00,100.00,100.00
+HEEDB,Specific disease patterns,dextrocardia,534,100,294,140,434,81.27,77.75,84.35,41.67,35.61,47.99,0,434,0,100.00,99.12,100.00,100.00,100.00
+HEEDB,Specific disease patterns,brugada pattern,0,0,0,0,0,,,,,,,0,0,0,,,,,

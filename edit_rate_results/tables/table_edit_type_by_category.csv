@@ -1,0 +1,19 @@
+dataset,change_type,llm_category,k,n,pct,ci_low_pct,ci_high_pct,ehj_pct,cramers_v,homogeneity_p
+AGH,added_only,preferential,62944,280913,22.41,22.25,22.56,22.4%,0.5634,P < 0.0001
+AGH,added_only,factual,217969,280913,77.59,77.44,77.75,77.6%,0.5634,P < 0.0001
+AGH,added_only,uncertain,0,280913,0.00,0.00,0.00,0.0%,0.5634,P < 0.0001
+AGH,deleted_only,preferential,126414,222987,56.69,56.49,56.90,56.7%,0.5634,P < 0.0001
+AGH,deleted_only,factual,96573,222987,43.31,43.10,43.51,43.3%,0.5634,P < 0.0001
+AGH,deleted_only,uncertain,0,222987,0.00,0.00,0.00,0.0%,0.5634,P < 0.0001
+AGH,both,preferential,5483,577133,0.95,0.93,0.98,1.0%,0.5634,P < 0.0001
+AGH,both,factual,571650,577133,99.05,99.02,99.07,99.0%,0.5634,P < 0.0001
+AGH,both,uncertain,0,577133,0.00,0.00,0.00,0.0%,0.5634,P < 0.0001
+HEEDB,added_only,preferential,69610,374998,18.56,18.44,18.69,18.6%,0.3500,
+HEEDB,added_only,factual,305388,374998,81.44,81.31,81.56,81.4%,0.3500,
+HEEDB,added_only,uncertain,0,374998,0.00,0.00,0.00,0.0%,0.3500,
+HEEDB,deleted_only,preferential,241600,587537,41.12,41.00,41.25,41.1%,0.3500,
+HEEDB,deleted_only,factual,345937,587537,58.88,58.75,59.00,58.9%,0.3500,
+HEEDB,deleted_only,uncertain,0,587537,0.00,0.00,0.00,0.0%,0.3500,
+HEEDB,both,preferential,44982,2761753,1.63,1.61,1.64,1.6%,0.3500,
+HEEDB,both,factual,2716770,2761753,98.37,98.36,98.39,98.4%,0.3500,
+HEEDB,both,uncertain,1,2761753,0.00,0.00,0.00,<0.1%,0.3500,
