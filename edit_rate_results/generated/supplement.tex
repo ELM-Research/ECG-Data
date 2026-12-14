@@ -66,8 +66,8 @@ HEEDB & Factual share & 173 & 3,724,283 & \shortstack{\(-0.12\) (\(-0.16\) to \(
 Dataset & Model label & Sampled & Incomplete & Split & Factual & Preferential & Uncertain \\
 \midrule
 AGH & Factual & 75 & 0 & 0 & 65 & 9 & 1 \\
-AGH & Preferential & 75 & 1 & 0 & 8 & 65 & 1 \\
-HEEDB & Factual & 75 & 1 & 1 & 70 & 3 & 0 \\
+AGH & Preferential & 75 & 0 & 0 & 8 & 66 & 1 \\
+HEEDB & Factual & 75 & 0 & 1 & 71 & 3 & 0 \\
 HEEDB & Preferential & 75 & 0 & 1 & 37 & 36 & 1 \\
 \bottomrule\end{tabular}
 \par\smallskip
@@ -81,12 +81,12 @@ Only the model labelled the edit factual in 13 pairs. Only the physician majorit
 \begin{tabular}{@{}lcccc@{}}\toprule
 Dataset & Comparison & Pairs & \(\kappa\) & Gwet's AC1 \\
 \midrule
-Overall & Physicians & 298 & 0.58 (95\% CI 0.52 to 0.65) & 0.71 (95\% CI 0.66 to 0.76) \\
-Overall & Model vs majority & 296 & 0.60 (95\% CI 0.52 to 0.68) & 0.73 (95\% CI 0.67 to 0.78) \\
-AGH & Physicians & 149 & 0.65 (95\% CI 0.56 to 0.74) & 0.75 (95\% CI 0.69 to 0.82) \\
-AGH & Model vs majority & 149 & 0.75 (95\% CI 0.64 to 0.84) & 0.83 (95\% CI 0.76 to 0.90) \\
-HEEDB & Physicians & 149 & 0.48 (95\% CI 0.37 to 0.58) & 0.69 (95\% CI 0.61 to 0.76) \\
-HEEDB & Model vs majority & 147 & 0.45 (95\% CI 0.33 to 0.57) & 0.63 (95\% CI 0.55 to 0.71) \\
+Overall & Physicians & 300 & 0.59 (95\% CI 0.52 to 0.65) & 0.72 (95\% CI 0.67 to 0.76) \\
+Overall & Model vs majority & 298 & 0.60 (95\% CI 0.52 to 0.68) & 0.73 (95\% CI 0.67 to 0.79) \\
+AGH & Physicians & 150 & 0.65 (95\% CI 0.56 to 0.74) & 0.75 (95\% CI 0.69 to 0.81) \\
+AGH & Model vs majority & 150 & 0.75 (95\% CI 0.64 to 0.84) & 0.83 (95\% CI 0.76 to 0.90) \\
+HEEDB & Physicians & 150 & 0.48 (95\% CI 0.36 to 0.58) & 0.69 (95\% CI 0.62 to 0.76) \\
+HEEDB & Model vs majority & 148 & 0.45 (95\% CI 0.33 to 0.57) & 0.64 (95\% CI 0.55 to 0.72) \\
 \bottomrule\end{tabular}
 \par\smallskip
 \begin{minipage}{\linewidth}\footnotesize Fleiss' \(\kappa\) uses all fully rated pairs. Cohen's \(\kappa\) compares the model with the physician majority when one exists. Intervals are 95\% bootstrap intervals stratified by dataset and model label.\end{minipage}

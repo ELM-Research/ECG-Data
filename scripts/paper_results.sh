@@ -2,12 +2,12 @@
 set -euo pipefail
 
 # Run from the repository root. Use --refresh-cache if source metadata changed.
-reviews=src/ecg_data/analysis/software_v_human/results/llm_edits
+reviews=edit_rate_results
 args=(
     --reviewers
     "$reviews/XT-112426-annotations-300.html"
-    "$reviews/annotations-MR_13DEC2026.html"
-    "$reviews/annotations-310a48edc549_EL.html"
+    "$reviews/annotations-310a48edc549 (1).html"
+    "$reviews/annotations-310a48edc549.html"
     "$@"
 )
 
