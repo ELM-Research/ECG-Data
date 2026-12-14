@@ -1,27 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run from the repository root on the machine with the saved classifications.
-# Set HEED_ROOT or AGH_PATIENT_FIELD if your metadata path or identifier differs.
-# Use --refresh-cache after changing source metadata.
-# Use --from-analysis DIR to regenerate the paper from exported tables and trends.
-analysis=src/ecg_data/analysis/software_v_human/results/llm_edits/paper_analysis
-paper=_EHJ_DH_2027__Edit_Rate/generated
-module=ecg_data.analysis.software_v_human
-if [[ ${1:-} == --from-analysis ]]; then
-    analysis=${2:?Supply the directory containing statistics.json and time_trends/trends.json}
-    shift 2
+# Run from the repository root. Use --refresh-cache if source metadata changed.
+reviews=src/ecg_data/analysis/software_v_human/results/llm_edits
+args=(
+    --reviewers
+    "$reviews/XT-112426-annotations-300.html"
+    "$reviews/annotations-MR_13DEC2026.html"
+    "$reviews/annotations-310a48edc549_EL.html"
+    "$@"
+)
+
+# Explicit reviews or a portable analysis supply their own reviewer data.
+for arg in "$@"; do
+    case "${arg%%=*}" in
+        --from-analysis|--analysis|--reviewers) args=("$@") ;;
+    esac
+done
+
+export PYTHONPATH="src${PYTHONPATH:+:$PYTHONPATH}"
+if [[ -n ${PAPER_PYTHON:-} ]]; then
+    python=("$PAPER_PYTHON")
 else
-    options=(--tables-only)
-    if [[ ${1:-} == --refresh-cache ]]; then
-        options+=(--refresh-cache)
-        shift
-    fi
-    uv run --no-sync python -m "$module.plot_llm_edits" "${options[@]}" --output "$analysis" \
-        --heed-root "${HEED_ROOT:-/p01/whan/data/HEED}" --agh-patient-field "${AGH_PATIENT_FIELD:-PatientID}" \
-        --config src/ecg_data/analysis/config/llm_edits_sglang.yaml \
-                 src/ecg_data/analysis/config/llm_edits_sglang2.yaml
+    python=(uv run --no-sync python)
 fi
 
-# Optionally append --reviewers followed by the three completed annotation HTML files.
-uv run --no-sync python -m "$module.paper_results" --analysis "$analysis" --output "$paper" "$@"
+"${python[@]}" -B -m ecg_data.analysis.software_v_human.paper_results "${args[@]}"

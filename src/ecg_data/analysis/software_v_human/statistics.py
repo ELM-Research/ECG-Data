@@ -191,13 +191,16 @@ def compare_distributions(table_rows):
     if reduced.shape[0] < 2 or reduced.shape[1] < 2 or n_total <= 0:
         return {"chi2": None, "dof": 0, "p_value": None, "cramers_v": None, "n": int(n_total)}
 
-    chi2, p_val, dof, _ = stats.chi2_contingency(reduced, correction=False)
+    chi2, p_val, dof, expected = stats.chi2_contingency(reduced, correction=False)
+    # A rare uncertain label can leave sparse cells even in a large cohort.
+    sparse = bool(np.any(expected < 5))
     min_dim = min(reduced.shape) - 1
     cramers_v = math.sqrt(chi2 / (n_total * min_dim)) if min_dim > 0 else 0.0
     return {
         "chi2": float(chi2),
         "dof": int(dof),
-        "p_value": float(p_val),
+        "p_value": None if sparse else float(p_val),
+        "min_expected": float(expected.min()),
         "cramers_v": float(cramers_v),
         "n": int(n_total),
     }

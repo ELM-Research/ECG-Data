@@ -1,8 +1,10 @@
-"""Populate the EHJ-DH manuscript from aggregate results and optional physician reviews."""
+"""Build a portable ECG edit-rate analysis from saved classifications or aggregates."""
 
 import argparse
 import csv
 import json
+import os
+from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -20,21 +22,29 @@ from ecg_data.analysis.software_v_human.analyze_annotations import (
 from ecg_data.analysis.software_v_human.plot_llm_edits import (
     CHANGE_NAMES,
     CHANGES,
+    EDIT_CHANGES,
+    HEED_ROOT,
     INPUT_NAMES,
     OTHER_CATEGORY,
     SOURCE_NAMES,
     STYLE,
-    plot_figure_1_overall,
+    classification_path,
+    collect_results,
+    export_tables,
     plot_figure_2_temporal,
     plot_figure_3_categories,
     plot_figure_statements,
+    plot_proportions,
+    quarterly_statistics,
     top_edited_terms,
 )
 from ecg_data.analysis.software_v_human.statistics import (
     CATEGORIES,
+    compare_distributions,
     fit_quarterly_trend,
     format_p,
     format_pct,
+    wilson_ci,
 )
 from ecg_data.analysis.software_v_human.terms import TERMS
 
@@ -143,7 +153,53 @@ def _figure(name, caption, alt, *, label_prefix="fig:"):
     ])
 
 
-def cohort_text(stats, trends, *, has_statements):
+def statement_coverage(stats):
+    """Partition edits once per report pair, even if multiple categories changed."""
+    def group(n, total, labels):
+        classified = sum(labels.values())
+        return {
+            "share_of_edits": wilson_ci(n, total),
+            "classification_coverage": wilson_ci(classified, n),
+            "llm_categories": {label: wilson_ci(k, classified) for label, k in labels.items()},
+        }
+
+    coverage = {}
+    for source, overall in stats["overall"].items():
+        other = stats["clinical_categories"][source][OTHER_CATEGORY]
+        edited = overall["edit_rate"]["k"]
+        labels = {label: overall["llm_categories"][label]["k"] for label in CATEGORIES}
+        outside = {label: other["llm_categories"][label]["k"] for label in CATEGORIES}
+        listed = {label: labels[label] - outside[label] for label in CATEGORIES}
+        if (sum(labels.values()) != overall["classification_coverage"]["k"]
+                or sum(labels.values()) + overall["skip_rate"]["k"] != edited
+                or sum(outside.values()) != other["classified"]
+                or other["classified"] + other["skipped"] != other["edited"]):
+            raise ValueError(f"{source}: edited, classified and skipped counts do not reconcile.")
+        coverage[source] = {
+            "predefined": group(edited - other["edited"], edited, listed),
+            "other_only": group(other["edited"], edited, outside),
+        }
+    return coverage
+
+
+def plot_factual_edits(stats, output):
+    groups = []
+    for change in EDIT_CHANGES:
+        groups.append((CHANGE_NAMES[change], {
+            s: stats["edit_type_by_category"][s]["by_change_type"][change]["factual"]
+            for s in SOURCE_NAMES
+        }))
+    for group, label in (("predefined", "Predefined\nstatement changed"),
+                         ("other_only", "Other statements\nonly")):
+        groups.append((label, {
+            s: stats["statement_coverage"][s][group]["llm_categories"]["factual"]
+            for s in SOURCE_NAMES
+        }))
+    plot_proportions(groups, output, heading="Edit type", outcome="Labelled factual (95% CI)",
+                     counts="Classified", count_format="{n:,}")
+
+
+def cohort_text(stats):
     overall = stats["overall"]
     clusters = stats.get("patient_clusters") or {}
     rows = []
@@ -174,184 +230,95 @@ def cohort_text(stats, trends, *, has_statements):
     for cat in CATEGORIES:
         rows.append(_row(cat.title(), *(_cell(overall[s]["llm_categories"][cat]) for s in SOURCE_NAMES)))
 
-    text = []
-    figures = []
-    sources = list(SOURCE_NAMES)
-    edit_cis = [overall[s]["edit_rate"] for s in sources]
-    opening = (
-        rf"Physicians edited {_prose_ci(edit_cis[0])} of retained report pairs in {SOURCE_NAMES[sources[0]]} "
-        rf"and {_prose_ci(edit_cis[1])} in {SOURCE_NAMES[sources[1]]} (Table~\ref{{tab:cohort}})."
-    )
-    diff = stats["dataset_comparisons"]["edit_rate"]
-    if diff["diff_pp"] is not None:
-        opening += (
-            f" The unadjusted difference in edit rate (AGH minus HEEDB) was {_signed(diff['diff_pp'], 1)} "
-            rf"percentage points (95\% CI {_signed(diff['diff_pp_ci_low'], 1)} to {_signed(diff['diff_pp_ci_high'], 1)})"
-        )
-        if diff["risk_ratio"] is not None:
-            opening += (
-                f", corresponding to a rate ratio of {diff['risk_ratio']:.3f} "
-                rf"(95\% CI {diff['rr_ci_low']:.3f} to {diff['rr_ci_high']:.3f})"
-            )
-        opening += "."
-    text.append(opening)
-
-    factual = [overall[s]["llm_categories"]["factual"] for s in sources]
-    preferential = [overall[s]["llm_categories"]["preferential"] for s in sources]
-    if all(ci["n"] for ci in factual):
-        text.append(
-            rf"Among classified edits, the model labelled {_prose_ci(factual[0])} in {SOURCE_NAMES[sources[0]]} "
-            rf"and {_prose_ci(factual[1])} in {SOURCE_NAMES[sources[1]]} as factual, and "
-            rf"{_prose_ci(preferential[0])} and {_prose_ci(preferential[1])}, respectively, as preferential "
-            r"(Table~\ref{tab:cohort}, Figure~\ref{fig:overall_edits}, Supplementary Table~S2)."
-        )
-    else:
-        text.append(
-            r"Table~\ref{tab:cohort}, Figure~\ref{fig:overall_edits}, and Supplementary Table~S2 "
-            "summarize edit types and valid model labels."
-        )
-
-    has_clusters = any((clusters.get(s) or {}).get("edit_rate", {}).get("n") for s in SOURCE_NAMES)
-    if has_clusters:
-        parts = []
-        for s, name in SOURCE_NAMES.items():
-            linked = clusters.get(s) or {}
-            er = linked.get("edit_rate") or {}
-            if er.get("n"):
-                rate = format_pct(er["k"], er["n"]).replace("%", r"\%")
-                parts.append(
-                    f"{er['n']:,}/{overall[s]['included_reports']:,} retained pairs across {er['patients']:,} patients in {name} (edit rate {rate})"
-                )
-        text.append(
-            "Patient-clustered sensitivity analyses linked " + " and ".join(parts)
-            + " (Supplementary Table~S3)."
-        )
-
-    figures.append(_figure(
-        "overall_edits",
-        "Report edit types and LLM classifications across AGH and HEEDB. A shows literal edit types among all "
-        "retained report pairs. B shows LLM edit categories among classified edited pairs. C shows LLM categories "
-        "stratified by literal edit type (Supplementary Table~S2).",
-        "Three-panel stacked bar chart comparing AGH and HEEDB across literal edit types, overall LLM categories, "
-        "and LLM categories within added-only, deleted-only, and combined edits.",
-    ))
-
     table = _table(
         "Report edits and model classifications by dataset.",
         "tab:cohort",
         ["Report pairs", *SOURCE_NAMES.values()],
         rows,
-        r"Cells give counts; parentheses give percentages and 95\% Wilson confidence intervals in percent. "
-        "Linked patients and ECGs per patient summarize retained pairs linked to a patient identifier in source metadata. "
-        "The denominator is all retained pairs for edited, all edited pairs for classification coverage and missing labels, "
-        "and all classified pairs for the three model categories.",
+        r"Percentages include 95\% Wilson confidence intervals. The denominator is all retained pairs for "
+        "edits, all edits for classification coverage and missing labels, and all classified edits for "
+        "the three model labels. Patient counts and the median and interquartile range (IQR) of ECGs per "
+        "patient include only retained pairs with a patient identifier.",
     )
-
-    cat_sentence = r"Figure~\ref{fig:clinical_categories} compares literal edit rates and factual shares across the nine clinical categories."
-    if has_statements:
-        top_terms = top_edited_terms(stats["terms"], sources)
-        cat_sentence += (
-            r" Figure~\ref{fig:statement_highlights} highlights literal edit rates and automated-report PPV "
-            f"for the {len(top_terms)} most frequently edited statements."
-        )
-    cat_sentence += " Supplementary Data~S1 gives metrics for all 69 predefined statements."
-    text.append(cat_sentence)
-
+    edit, factual, outside = [], [], []
     for source, name in SOURCE_NAMES.items():
-        other = stats["clinical_categories"][source][OTHER_CATEGORY]
-        share = other["share_of_all_edits"]
-        other_fact = other["llm_categories"]["factual"]
-        sentence = (f"In {name}, {_count_pct(share['k'], share['n'])} of edited pairs had changes "
-                    "confined to statements outside the predefined list.")
-        all_fact = overall[source]["llm_categories"]["factual"]
-        listed_k = all_fact["k"] - other_fact["k"]
-        listed_n = all_fact["n"] - other_fact["n"]
-        if other_fact["n"] and listed_n:
-            sentence += (f" The model labelled {_count_pct(other_fact['k'], other_fact['n'])} of classified edits "
-                         f"in this group as factual, compared with {_count_pct(listed_k, listed_n)} "
-                         "when a predefined statement changed.")
-        text.append(sentence)
+        item = overall[source]
+        edit.append(f"{_prose_ci(item['edit_rate'])} in {name}")
+        factual.append(f"{_prose_ci(item['llm_categories']['factual'])} in {name}")
+        share = stats["statement_coverage"][source]["other_only"]["share_of_edits"]
+        outside.append(f"{_count_pct(share['k'], share['n'])} in {name}")
 
-    figures.append(_figure(
-        "clinical_categories",
-        "Clinical categories of report edits, ordered by mean literal edit rate. A shows the percentage of pairs "
-        "mentioning a category with a change in that category (N/A* denotes edited pairs outside the 69 predefined "
-        "statements, which have no mention denominator). B shows the percentage of classified edits in each category "
-        r"labelled factual at the report level. A pair can contribute to several categories. Horizontal bars show 95\% "
-        "Wilson intervals; where not visible, intervals fall within the symbol width.",
-        "Two-panel dot plot of nine clinical categories plus other statements only. Crimson circles show AGH and "
-        "slate squares show HEEDB on a 0 to 100 percent scale.",
-    ))
-
-    if has_statements:
-        figures.append(_figure(
-            "statement_highlights",
-            "Top 15 predefined diagnostic statements by combined edited report pairs across AGH and HEEDB, ordered by "
-            "mean literal edit rate. A shows the literal edit rate among pairs mentioning each statement. B shows "
-            "positive predictive value (PPV) of the automated statement against the physician-reviewed report. "
-            r"Horizontal bars show 95\% Wilson intervals; where not visible, intervals fall within the symbol width.",
-            "Two-panel dot plot of the 15 most edited ECG statements comparing AGH circles and HEEDB squares on "
-            "edit rate and automated PPV from 0 to 100 percent.",
-        ))
-
-    trend_sentences = []
-    dw_parts = []
-    for source, name in SOURCE_NAMES.items():
-        series = trends["overall"][source]
-        coverage = trends["coverage"][source]
-        used = sorted((b for b in series["bins"] if b["used"]), key=lambda b: b["quarter"])
-        dated = coverage.get("dated", 0)
-        if not used:
-            trend_sentences.append(
-                f"In {name}, {dated:,}/{overall[source]['included_reports']:,} retained pairs had a usable date, "
-                "with 0 eligible quarters."
-            )
-            continue
-        start_yr, end_yr = used[0]["quarter"][:4], used[-1]["quarter"][:4]
-        min_rate = min(b["rate"] for b in used)
-        max_rate = max(b["rate"] for b in used)
-        sentence = (
-            f"In {name}, {dated:,}/{overall[source]['included_reports']:,} retained pairs had a usable date "
-            f"({sum(b['n'] for b in used):,} pairs across {len(used)} eligible quarters, {start_yr}--{end_yr}); "
-            rf"quarterly edit rates ranged from {100 * min_rate:.1f}\% to {100 * max_rate:.1f}\%"
+    text = [
+        "Physicians edited " + " and ".join(edit) + r" (Table~\ref{tab:cohort}).",
+        "Among classified edits, the model labelled " + " and ".join(factual) + " as factual.",
+        "Changes involved only statements outside the predefined list in " + " and ".join(outside)
+        + r". Figure~\ref{fig:overall_edits} shows how often the model assigned a factual label by edit type "
+        "and by whether a predefined statement changed.",
+    ]
+    diff = stats["dataset_comparisons"]["edit_rate"]
+    if diff["diff_pp"] is not None:
+        text[0] += (
+            f" The unadjusted difference (AGH minus HEEDB) was {_signed(diff['diff_pp'], 1)} "
+            rf"percentage points (95\% CI {_signed(diff['diff_pp_ci_low'], 1)} to {_signed(diff['diff_pp_ci_high'], 1)})."
         )
-        wls = (series.get("fit") or {}).get("wls_hac")
-        if wls and wls.get("ci_low") is not None:
-            p = format_p(wls["p_value"]).replace("P", r"\mathit{P}")
-            sentence += (
-                f" (exploratory WLS-HAC linear slope {_signed(wls['slope_pp_per_year'], 2, always_sign=True)} "
-                rf"percentage points per year, 95\% CI {_signed(wls['ci_low'], 2, always_sign=True)} to "
-                rf"{_signed(wls['ci_high'], 2, always_sign=True)}, \({p}\))"
+        if diff["risk_ratio"] is not None:
+            text[0] += (
+                f" The rate ratio was {diff['risk_ratio']:.3f} "
+                rf"(95\% CI {diff['rr_ci_low']:.3f} to {diff['rr_ci_high']:.3f})."
             )
-            if wls.get("durbin_watson") is not None:
-                dw_parts.append(f"{wls['durbin_watson']:.2f} in {name}")
-        trend_sentences.append(sentence + ".")
-    if any(b["used"] for series in trends["overall"].values() for b in series["bins"]):
-        closing = r"Figure~\ref{fig:quarterly_edits} shows the observed quarterly trajectories"
-        if dw_parts:
-            closing += (
-                ". The linear models had residual Durbin--Watson statistics of "
-                f"{' and '.join(dw_parts)}"
-            )
-        closing += "."
-        if any(series["fit"] for series in trends["overall"].values()):
-            closing += (
-                f" Supplementary Table~S{4 if has_clusters else 3} gives the exploratory WLS-HAC and "
-                "equal-weight OLS trend estimates."
-            )
-        trend_sentences.append(closing)
-        figures.append(_figure(
-            "quarterly_edits",
-            "Quarterly report edit rates by dataset. Any edit includes all retained, dated pairs in eligible quarters "
-            r"(\(n \ge 5\)). Factual and preferential rates exclude edited pairs without a valid model response.",
-            "Two-panel time-series chart showing AGH edit dates and HEEDB shifted acquisition dates, each plotting "
-            "quarterly percentages for any edit, factual edits, and preferential edits.",
-        ))
-    text.append(" ".join(trend_sentences))
+
+    figures = [_figure(
+        "overall_edits",
+        "Proportion of classified edits labelled factual by the model. The first three groups describe "
+        "literal changes. The last two groups divide the same pairs by whether any of the 69 predefined "
+        r"statements changed. Horizontal lines show 95\% Wilson confidence intervals (CI). Narrow intervals "
+        "may fall within the markers.",
+        "Circles show AGH and squares show HEEDB. Each row gives the number of classified edits and the "
+        "percentage labelled factual for that group.",
+    )]
     return "\n\n".join(text), table, figures
 
 
-def supplement_text(stats, trends, *, has_agreement_fig=False):
+def supplementary_figures(stats, trends):
+    references = [r"clinical category (Figure~\ref{fig:s-clinical_categories})"]
+    figures = [_figure(
+        "clinical_categories",
+        "Changes by clinical category. A shows the percentage of pairs mentioning a category with a change "
+        "in that category. Other statements have no predefined mention denominator (N/A*). B shows the "
+        "percentage of classified edits in each category labelled factual at the report level. A pair may "
+        r"contribute to several categories. Horizontal lines show 95\% Wilson intervals.",
+        "Circles show AGH and squares show HEEDB for nine categories and changes confined to other statements.",
+        label_prefix="fig:s-",
+    )]
+    top_terms = top_edited_terms(stats["terms"], list(SOURCE_NAMES))
+    if top_terms:
+        references.append(r"statement (Figure~\ref{fig:s-statement_highlights})")
+        figures.append(_figure(
+            "statement_highlights",
+            f"The {len(top_terms)} most frequently edited predefined statements across both datasets. "
+            "A shows the edit rate among pairs mentioning the statement. B shows positive predictive value "
+            "(PPV) among automated reports mentioning the statement, using the reviewed report as reference. "
+            r"Horizontal lines show 95\% Wilson intervals.",
+            "Circles show AGH and squares show HEEDB. Statements are ordered by mean edit rate.",
+            label_prefix="fig:s-",
+        ))
+    if any(b["used"] for series in trends["overall"].values() for b in series["bins"]):
+        references.append(r"calendar quarter (Figure~\ref{fig:s-quarterly_edits})")
+        figures.append(_figure(
+            "quarterly_edits",
+            r"Quarterly edit rates among retained pairs with a usable date (at least five per quarter). "
+            "Factual and preferential rates exclude edits without a valid model label.",
+            "Lines show any edit, factual edits and preferential edits by edit date in AGH and shifted "
+            "acquisition date in HEEDB.",
+            label_prefix="fig:s-",
+        ))
+    if len(references) > 1:
+        references[-2:] = [" and ".join(references[-2:])]
+    summary = "We report edits by " + ", ".join(references) + "."
+    return "\n\n".join([summary, *figures])
+
+
+def supplement_text(stats, trends, reviews):
     rows = []
     exclusions = []
     for source, name in SOURCE_NAMES.items():
@@ -454,18 +421,10 @@ def supplement_text(stats, trends, *, has_agreement_fig=False):
             size=r"\footnotesize\setlength{\tabcolsep}{4pt}",
         )
 
-    if has_agreement_fig:
-        table += "\n\n" + _figure(
-            "agreement",
-            "Physician--LLM agreement in the blinded 300-pair validation sample. A shows physician consensus label "
-            "distributions within each dataset and LLM stratum. B shows inter-physician and LLM--consensus reliability "
-            r"coefficients (Fleiss' \(\kappa\), Cohen's \(\kappa\), and Gwet's AC1) with 95\% stratified bootstrap "
-            "confidence intervals.",
-            "Two-panel figure with stacked bars of physician consensus labels by LLM stratum on the left and a forest "
-            "plot of kappa and AC1 reliability estimates with 95 percent intervals on the right.",
-            label_prefix="fig:s-",
-        )
+    if reviews:
+        table += "\n\n" + review_tables(reviews)
 
+    table += "\n\n" + supplementary_figures(stats, trends)
     versions = stats["metadata"]["software"]
     return (
         table + "\n\n" + r"Supplementary Data S1 (\texttt{statement\_results.csv}) gives counts and "
@@ -502,7 +461,7 @@ def write_statement_data(path, stats):
                     ])
 
 
-def validation_text(paths, run_ids):
+def review_statistics(paths, run_ids):
     if len(set(p.resolve() for p in paths)) != len(paths):
         raise ValueError("Supply a distinct review from each physician.")
     reviews = []
@@ -520,6 +479,7 @@ def validation_text(paths, run_ids):
     term_balanced = "round-robin" in method
     if not term_balanced and "random sample without replacement, balanced by dataset" not in method:
         raise ValueError("The saved annotation sampling procedure is unrecognized.")
+    saved_ratings = set()
     for review in reviews:
         meta = review["metadata"]
         reviewer_runs = {r["data_name"]: r["run_id"] for r in meta["run"].get("runs", [meta["run"]])}
@@ -531,154 +491,297 @@ def validation_text(paths, run_ids):
                r["human_category"] not in (*CATEGORIES, None) for r in review["records"]):
             raise ValueError("Unexpected dataset or label in the study reviews.")
 
+        # A later export of the same HTML retains the original per-pair save times.
+        ratings = {
+            (r["source"], r["file"], r["pair_index"], r["human_updated_at"])
+            for r in review["records"] if r.get("human_updated_at") and r["human_category"]
+        }
+        if saved_ratings.intersection(ratings):
+            raise ValueError("Two reviews share saved ratings. Check for copies of one physician's review.")
+        saved_ratings.update(ratings)
+
     ann_stats, _, rows = analyze_results(reviews)
     if len(rows) != len(reviews[0]["records"]):
         raise ValueError("The reviews contain different report pairs.")
     if set(ann_stats["by_source"]) != set(SOURCE_NAMES):
         raise ValueError("The review sample must include both AGH and HEEDB report pairs.")
 
-    ov = ann_stats["overall"]
-    phys = ov["inter_physician"]["three_category"]
-    cons = ov["llm_vs_consensus"]
-    agree = cons["three_category_agreement"]
-    mc = cons["binary_factual_all"]["mcnemar"]
-
-    terms = {term for group in TERMS.values() for term in group}
-    listed = sum(not terms.isdisjoint((*r["added"], *r["deleted"])) for r in reviews[0]["records"])
-    text = [
-        r"\subsection*{Physician agreement}",
-        f"Of {ov['n_pairs']} sampled pairs, {ov['n_complete_physicians']} had all three physician ratings. "
-        f"Of these, {ov['n_no_consensus']} had three different labels and {ov['n_consensus']} had a majority label. "
-        f"At least one predefined statement changed in {listed}/{ov['n_pairs']} sampled pairs.",
-    ]
-    for label, rate, k_name, k_item, ac1_item in (
-        ("All three physicians agreed", phys["unanimous_agreement"], "Fleiss'", phys["fleiss_kappa"], phys["gwet_ac1"]),
-        ("The model agreed with the majority", agree["exact_agreement"], "Cohen's", agree["cohen_kappa"], agree["gwet_ac1"]),
-    ):
-        if rate["n"]:
-            sentence = f"{label} in {_prose_ci(rate)} pairs."
-            k_str = _coeff(k_item)
-            ac1_str = _coeff(ac1_item)
-            if k_str:
-                sentence += rf" {k_name} \(\kappa\) was {k_str}"
-                if ac1_str:
-                    sentence += f" and Gwet's AC1 was {ac1_str}"
-                sentence += "."
-            elif ac1_str:
-                sentence += f" Gwet's AC1 was {ac1_str}."
-            text.append(sentence)
-
-    if mc["n"]:
-        text.append(
-            f"In the review sample, discordant factual classifications comprised {mc['fp']} pairs labelled factual "
-            f"by the model only and {mc['fn']} pairs labelled factual by the physician majority only."
-        )
-
-    table_rows = []
-    for source, name in SOURCE_NAMES.items():
-        by_stratum = ann_stats["by_source"][source]["llm_vs_consensus"]["by_llm_stratum"]
-        for category in CATEGORIES[:2]:
-            sampled = sum(1 for r in rows if r["source"] == source and r["model_category"] == category)
-            st = by_stratum[category]
-            cells = [_cell(st[c]) if st["n"] else "0" for c in CATEGORIES]
-            table_rows.append(_row(name, category.title(), sampled, st["n"], *cells))
-
-    text.append(
-        r"Table~\ref{tab:reviews} gives physician consensus labels with 95\% Wilson intervals within each dataset "
-        r"and model stratum (Supplementary Figure~S1)."
+    sample = reviews[0]["metadata"]["sample"]
+    ann_stats["metadata"].update(
+        run_ids=run_ids, term_balanced=term_balanced,
+        sample={k: sample[k] for k in ("sample_id", "method", "seed", "eligible_pairs", "sample_size") if k in sample},
     )
-    table = _table(
-        "Physician majority labels in the review sample.",
-        "tab:reviews",
-        ["Dataset", "Model label", "Sampled", "Majority", "Preferential", "Factual", "Uncertain"],
-        table_rows,
-        r"Cells give counts with row percentages and 95\% Wilson confidence intervals among pairs with a physician "
-        "majority label in that stratum. Matching labels indicate exact agreement in this review sample.",
+    terms = {term for group in TERMS.values() for term in group}
+    # Keep joint votes for reanalysis without retaining report text or individual pair IDs.
+    patterns = Counter()
+    for row in rows:
+        listed = not terms.isdisjoint((*row["added"], *row["deleted"]))
+        patterns[row["source"], row["model_category"], listed, tuple(row["human_labels"])] += 1
+    ann_stats["vote_patterns"] = [
+        dict(source=source, model_category=label, predefined_changed=listed, ratings=votes, count=count)
+        for (source, label, listed, votes), count in patterns.items()
+    ]
+    for source, block in ann_stats["by_source"].items():
+        for label, entry in block["llm_vs_consensus"]["by_llm_stratum"].items():
+            entry["predefined_changed"] = sum(
+                count for (s, model, listed, _), count in patterns.items()
+                if s == source and model == label and listed
+            )
+    return ann_stats
+
+
+def review_rows(reviews):
+    for source, name in SOURCE_NAMES.items():
+        by_label = reviews["by_source"][source]["llm_vs_consensus"]["by_llm_stratum"]
+        for label in ("factual", "preferential"):
+            yield name, label, by_label[label]
+
+
+def review_text(reviews):
+    overall = reviews["overall"]
+    complete = overall["n_complete_physicians"]
+    missing = overall["n_pairs"] - complete
+    listed = sum(entry["predefined_changed"] for _, _, entry in review_rows(reviews))
+    unanimous = overall["inter_physician"]["three_category"]["unanimous_agreement"]
+    agreement = overall["llm_vs_consensus"]["three_category_agreement"]["exact_agreement"]
+    n = overall["n_pairs"]
+    sample = f"All {n} sampled pairs" if listed == n else f"{listed} of {n} sampled pairs"
+    text = [f"{sample} included a change to a predefined statement."]
+    if missing:
+        text.append(f"At least one physician rating was missing for {missing} of {n} pairs.")
+    if complete:
+        text.append(f"The three physicians agreed on {_prose_ci(unanimous)} fully rated pairs.")
+        split = overall["n_no_consensus"]
+        if split:
+            text.append(f"Each physician chose a different label for {split} of {complete} pairs.")
+    if agreement["n"]:
+        text.append(rf"The model matched the physician majority for {_prose_ci(agreement)} pairs "
+                    r"(Figure~\ref{fig:agreement}).")
+    return " ".join(text)
+
+
+def review_tables(reviews):
+    rows = []
+    for name, label, entry in review_rows(reviews):
+        rows.append(_row(name, label.title(), entry["sampled"], entry["incomplete"],
+                         entry["no_majority"], *(entry[c]["k"] for c in ("factual", "preferential", "uncertain"))))
+    flow = _table(
+        "Physician ratings by dataset and model label.",
+        "tab:s-reviews",
+        ["Dataset", "Model label", "Sampled", "Incomplete", "Split", "Factual", "Preferential", "Uncertain"],
+        rows,
+        "Incomplete pairs lack at least one rating. Split pairs received three different labels. "
+        "The last three columns count pairs with a physician majority for each label.",
         size=r"\footnotesize\setlength{\tabcolsep}{4pt}",
     )
-    return "\n\n".join(text), table, term_balanced, ann_stats
+    rows = []
+    groups = [(SOURCE_NAMES[s], block) for s, block in reviews["by_source"].items()]
+    for name, block in [("Overall", reviews["overall"]), *groups]:
+        physicians = block["inter_physician"]["three_category"]
+        model = block["llm_vs_consensus"]["three_category_agreement"]
+        for label, entry, kappa in (("Physicians", physicians, "fleiss_kappa"),
+                                    ("Model vs majority", model, "cohen_kappa")):
+            rows.append(_row(name, label, entry["n"], _coeff(entry[kappa]) or "---", _coeff(entry["gwet_ac1"]) or "---"))
+    coefficients = _table(
+        "Agreement in the review sample.",
+        "tab:s-agreement",
+        ["Dataset", "Comparison", "Pairs", r"\(\kappa\)", "Gwet's AC1"],
+        rows,
+        r"Fleiss' \(\kappa\) uses all fully rated pairs. Cohen's \(\kappa\) compares the model with the "
+        r"physician majority when one exists. Intervals are 95\% bootstrap intervals stratified by dataset and "
+        "model label.",
+        size=r"\footnotesize\setlength{\tabcolsep}{4pt}",
+    )
+    discordant = reviews["overall"]["llm_vs_consensus"]["binary_factual_all"]["mcnemar"]
+    if discordant["n"]:
+        flow += (f"\n\nOnly the model labelled the edit factual in {discordant['fp']} pairs. "
+                 f"Only the physician majority did so in {discordant['fn']} pairs.")
+    return flow + "\n\n" + coefficients
+
+
+def write_coverage_data(path, stats):
+    with path.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        writer.writerow(["dataset", "statements_changed", "edited", "all_edits", "classified", *CATEGORIES,
+                         "factual_share", "ci_low", "ci_high"])
+        for source, groups in stats["statement_coverage"].items():
+            for group, entry in groups.items():
+                share = entry["share_of_edits"]
+                labels = entry["llm_categories"]
+                factual = labels["factual"]
+                writer.writerow([SOURCE_NAMES[source], group, share["k"], share["n"], factual["n"],
+                                 *(labels[c]["k"] for c in CATEGORIES), factual["rate"],
+                                 factual["ci_low"], factual["ci_high"]])
+
+
+def write_review_data(path, reviews):
+    with path.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        writer.writerow(["dataset", "model_label", "sampled", "predefined_changed", "incomplete",
+                         "no_majority", "majority_n", *CATEGORIES, "matches", "agreement", "ci_low", "ci_high"])
+        for name, label, entry in review_rows(reviews):
+            match = entry[label]
+            writer.writerow([name, label, entry["sampled"], entry["predefined_changed"], entry["incomplete"],
+                             entry["no_majority"], entry["n"], *(entry[c]["k"] for c in CATEGORIES),
+                             match["k"], match["rate"], match["ci_low"], match["ci_high"]])
+
+
+def cohort_statistics(refresh_cache):
+    module = Path(__file__).resolve().parent
+    configs = ("llm_edits_sglang.yaml", "llm_edits_sglang2.yaml")
+    paths = [classification_path(module.parent / "config" / name) for name in configs]
+    cache = module / "results/llm_edits/paper_analysis/.cache/analysis.json"
+    cohort = collect_results(
+        paths, TERMS, cache=cache, tables_only=True, refresh_cache=refresh_cache,
+        heed_root=Path(os.environ.get("HEED_ROOT", HEED_ROOT)),
+        agh_patient_field=os.environ.get("AGH_PATIENT_FIELD", "PatientID"), workers=8,
+    )
+    trends = quarterly_statistics(cohort.times, cohort.results, TERMS)
+    return cohort.statistics(trends, TERMS), trends
+
+
+def load_cohort(analysis):
+    stats = json.loads((analysis / "statistics.json").read_text())
+    trends_path = analysis / "time_trends/trends.json"
+    if not trends_path.exists():
+        trends_path = analysis / "combined/time_trends/trends.json"
+    trends = json.loads(trends_path.read_text())
+    if set(stats["overall"]) != set(SOURCE_NAMES):
+        raise ValueError("The paper requires both AGH and HEEDB acquisition-time software reports.")
+    for source in SOURCE_NAMES:
+        if set(stats["terms"][source]) != {t for terms in TERMS.values() for t in terms}:
+            raise ValueError("The paper requires all 69 predefined statements.")
+        coverage = trends["coverage"][source]
+        overall = stats["overall"][source]
+        series = trends["overall"][source]
+        bins = series["bins"]
+        fields = {key for _, rate, denominator, _ in TREND_SERIES for key in (rate, denominator)}
+        if any(not fields.issubset(row) for row in bins):
+            raise ValueError(f"{source} lacks the quarterly model outcomes. Rebuild from saved classifications.")
+        if (coverage.get("included", 0) != overall["included_reports"]
+                or sum(row["n"] for row in bins) != coverage.get("dated", 0)):
+            raise ValueError(f"Quarterly and cohort denominators differ for {source}.")
+        for fit_key, rate_key, n_key, _ in TREND_SERIES:
+            series[fit_key] = fit_quarterly_trend(bins, rate_key=rate_key, n_key=n_key)
+        stats.setdefault("time_trends_summary", {})[source] = {key: series[key] for key, *_ in TREND_SERIES}
+
+        # Recheck sparse category counts in exports made before the expected-count check.
+        by_type = stats["edit_type_by_category"][source]
+        by_type["homogeneity_test"] = compare_distributions([
+            [entry[label]["k"] for label in CATEGORIES] for entry in by_type["by_change_type"].values()
+        ])
+    stats["dataset_comparisons"]["llm_categories_homogeneity"] = compare_distributions([
+        [entry["llm_categories"][label]["k"] for label in CATEGORIES] for entry in stats["overall"].values()
+    ])
+    return stats, trends
+
+
+def load_reviews(paths, analysis, stats):
+    run_ids = stats["metadata"].get("run_ids")
+    if paths:
+        if not run_ids:
+            raise ValueError("Rebuild from saved classifications to match the reviews to their run IDs.")
+        reviews = review_statistics(paths, run_ids)
+    elif analysis and (analysis / "annotation_statistics.json").is_file():
+        reviews = json.loads((analysis / "annotation_statistics.json").read_text())
+        if not run_ids or reviews["metadata"].get("run_ids") != run_ids:
+            raise ValueError("Cannot match saved reviews to cohort runs. Supply the three reviews with --reviewers.")
+    else:
+        return None
+
+    eligible = sum(item["llm_categories"][label]["k"]
+                   for item in stats["overall"].values() for label in CATEGORIES[:2])
+    if reviews["metadata"]["sample"].get("eligible_pairs", eligible) != eligible:
+        raise ValueError("The number of eligible edits in the review sample differs from the cohort.")
+    return reviews
+
+
+def write_displays(output, stats, trends, reviews):
+    output.mkdir()
+    result, cohort_table, figures = cohort_text(stats)
+    counts = [
+        rf"\renewcommand{{\{name}Retained}}{{{stats['overall'][s]['included_reports']:,}}}"
+        for s, name in SOURCE_NAMES.items()
+    ]
+    with plt.rc_context(STYLE):
+        plot_factual_edits(stats, output / "overall_edits.pdf")
+        plot_figure_3_categories(stats["clinical_categories"], output / "clinical_categories.pdf")
+        plot_figure_statements(stats["terms"], output / "statement_highlights.pdf")
+        if any(b["used"] for series in trends["overall"].values() for b in series["bins"]):
+            plot_figure_2_temporal(trends["overall"], output / "quarterly_edits.pdf")
+        if reviews:
+            result += "\n\n" + review_text(reviews)
+            if not reviews["metadata"]["term_balanced"]:
+                counts.append(r"\renewcommand{\ReviewSelection}{Pairs are drawn at random within each stratum.}")
+            if reviews["overall"]["n_consensus"]:
+                plot_figure_4_agreement(reviews, output / "agreement.pdf")
+                figures.append(_figure(
+                    "agreement",
+                    "Agreement between the model and the physician majority in the review sample. "
+                    "Matches count identical labels among fully rated pairs with a majority. "
+                    r"Horizontal lines show 95\% Wilson confidence intervals.",
+                    "Circles show AGH and squares show HEEDB. Rows compare exact agreement for edits "
+                    "the model labelled factual or preferential.",
+                ))
+    write_statement_data(output / "statement_results.csv", stats)
+    (output / "supplement.tex").write_text(supplement_text(stats, trends, reviews) + "\n")
+    (output / "counts.tex").write_text("\n".join(counts) + "\n")
+    displays = [r"\clearpage", cohort_table, r"\clearpage", r"\section*{Legends}", *figures]
+    (output / "displays.tex").write_text("\n\n".join(displays) + "\n")
+    (output / "results.tex").write_text(result + "\n")
+
+
+def write_bundle(output, stats, trends, reviews):
+    """Stage the complete export before replacing any previous results."""
+    output.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output) as directory:
+        staging = Path(directory)
+        (staging / "statistics.json").write_text(json.dumps(stats, allow_nan=False, indent=2) + "\n")
+        (staging / "time_trends").mkdir()
+        (staging / "time_trends/trends.json").write_text(json.dumps(trends, allow_nan=False) + "\n")
+        export_tables(stats, staging)
+        write_coverage_data(staging / "tables/table_statement_coverage.csv", stats)
+        if reviews:
+            (staging / "annotation_statistics.json").write_text(json.dumps(reviews, allow_nan=False, indent=2) + "\n")
+            write_review_data(staging / "tables/table_reviews.csv", reviews)
+        write_displays(staging / "generated", stats, trends, reviews)
+
+        optional = ("generated/statement_highlights.pdf", "generated/quarterly_edits.pdf",
+                    "generated/agreement.pdf", "annotation_statistics.json", "tables/table_reviews.csv")
+        for name in optional:
+            if not (staging / name).exists():
+                (output / name).unlink(missing_ok=True)
+        for path in staging.rglob("*"):
+            if path.is_file():
+                target = output / path.relative_to(staging)
+                target.parent.mkdir(exist_ok=True)
+                path.replace(target)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--analysis", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True, help="The manuscript's generated/ directory.")
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--from-analysis", "--analysis", dest="analysis", type=Path,
+                        help="Rebuild from an aggregate results directory, without raw data.")
+    inputs.add_argument("--refresh-cache", action="store_true", help="Reread classifications and source metadata.")
+    parser.add_argument("--output", type=Path, default=Path("edit_rate_results"), help="Portable results directory.")
     parser.add_argument("--reviewers", type=Path, nargs="+", help="Three matching annotated HTMLs or extracted JSON.")
     args = parser.parse_args()
-    stats = json.loads((args.analysis / "statistics.json").read_text())
-    trends_path = args.analysis / "time_trends/trends.json"
-    if not trends_path.exists():
-        trends_path = args.analysis / "combined/time_trends/trends.json"
-    trends = json.loads(trends_path.read_text())
-    if set(stats["overall"]) != set(SOURCE_NAMES):
-        parser.error("The paper requires both AGH and HEEDB acquisition-time software reports.")
-    for s in SOURCE_NAMES:
-        if set(stats["terms"][s]) != {t for terms in TERMS.values() for t in terms}:
-            parser.error("The paper requires all 69 predefined statements.")
-        if trends["coverage"][s].get("included", 0) != stats["overall"][s]["included_reports"]:
-            parser.error(f"Quarterly and cohort denominators differ for {s}.")
-        series = trends["overall"][s]
-        required_fields = {key for _, rate, denominator, _ in TREND_SERIES for key in (rate, denominator)}
-        if any(not required_fields.issubset(row) for row in series["bins"]):
-            parser.error(f"The {s} quarterly export lacks the LLM outcome series. Rebuild the cohort analysis from the saved classifications.")
-        for fit_key, rate_key, n_key, _ in TREND_SERIES:
-            series[fit_key] = fit_quarterly_trend(series["bins"], rate_key=rate_key, n_key=n_key)
-
-    has_quarters = any(b["used"] for series in trends["overall"].values() for b in series["bins"])
-    has_statements = any(
-        stats["terms"][s][t]["edited"] > 0 for s in SOURCE_NAMES for t in stats["terms"][s]
-    )
-    result, cohort_table, figures = cohort_text(stats, trends, has_statements=has_statements)
-    tables = [cohort_table]
-    term_balanced = True
-    ann_stats = None
-    if args.reviewers:
-        if "run_ids" not in stats["metadata"]:
-            parser.error("Rebuild the cohort analysis once to match reviewer files to saved run IDs.")
-        review_text, review_table, term_balanced, ann_stats = validation_text(
-            args.reviewers, stats["metadata"]["run_ids"]
-        )
-        result += "\n\n" + review_text
-        tables.append(review_table)
-
-    output = args.output
-    output.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=output) as directory:
-        staging = Path(directory)
-        with plt.rc_context(STYLE):
-            plot_figure_1_overall(stats, staging / "overall_edits.pdf")
-            plot_figure_3_categories(stats["clinical_categories"], staging / "clinical_categories.pdf")
-            if has_statements:
-                plot_figure_statements(stats["terms"], staging / "statement_highlights.pdf")
-            if has_quarters:
-                plot_figure_2_temporal(trends["overall"], staging / "quarterly_edits.pdf")
-            if ann_stats is not None:
-                plot_figure_4_agreement(ann_stats, staging / "agreement.pdf")
-        write_statement_data(staging / "statement_results.csv", stats)
-        (staging / "supplement.tex").write_text(
-            supplement_text(stats, trends, has_agreement_fig=ann_stats is not None) + "\n"
-        )
-        counts = [
-            rf"\renewcommand{{\{name}Retained}}{{{stats['overall'][s]['included_reports']:,}}}"
-            for s, name in SOURCE_NAMES.items()
-        ]
-        if not term_balanced:
-            counts.append(r"\renewcommand{\ReviewSelection}{Pairs are drawn at random within each stratum.}")
-        (staging / "counts.tex").write_text("\n".join(counts) + "\n")
-        displays = [r"\clearpage", *tables, r"\clearpage", r"\section*{Legends}", *figures]
-        (staging / "displays.tex").write_text("\n\n".join(displays) + "\n")
-        (staging / "results.tex").write_text(result + "\n")
-        for file in staging.iterdir():
-            file.replace(output / file.name)
-
-    if not has_quarters:
-        (output / "quarterly_edits.pdf").unlink(missing_ok=True)
-        print("No eligible quarters. Check source metadata access before using the temporal results.")
-    if not has_statements:
-        (output / "statement_highlights.pdf").unlink(missing_ok=True)
-    if ann_stats is None:
-        (output / "agreement.pdf").unlink(missing_ok=True)
-    print(f"Manuscript results: {output}")
+    try:
+        stats, trends = load_cohort(args.analysis) if args.analysis else cohort_statistics(args.refresh_cache)
+        stats["statement_coverage"] = statement_coverage(stats)
+        reviews = load_reviews(args.reviewers, args.analysis, stats)
+        write_bundle(args.output, stats, trends, reviews)
+    except (ValueError, FileNotFoundError) as error:
+        parser.error(str(error))
+    if not reviews:
+        print("Cohort only. Use --from-analysis with --reviewers to add physician agreement.")
+    for source, name in SOURCE_NAMES.items():
+        if not trends["coverage"][source].get("dated"):
+            print(f"{name} has no usable dates. Check source metadata and rerun with --refresh-cache.")
+        if not (stats.get("patient_clusters", {}).get(source) or {}).get("edit_rate", {}).get("patients"):
+            print(f"{name} has no linked patients. Check source identifiers and rerun with --refresh-cache.")
+    print(f"Edit-rate results: {args.output}")
 
 
 if __name__ == "__main__":
