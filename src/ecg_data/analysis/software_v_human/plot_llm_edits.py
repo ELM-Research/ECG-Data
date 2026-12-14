@@ -386,6 +386,46 @@ def _term_ratio(values, metric):
 # ---------------------------------------------------------------------------
 
 
+def plot_proportions(groups, output, *, heading, outcome, counts, count_format):
+    """One row per dataset, with the same percentage scale for each group."""
+    n_rows = sum(len(rows) for _, rows in groups)
+    height = 0.39 * n_rows + 0.86
+    fig, ax = plt.subplots(figsize=(7.5, height))
+    fig.subplots_adjust(left=0.345, right=0.725, top=1 - 0.48 / height, bottom=0.38 / height)
+    ax.set(xlim=(0, 100), xticks=range(0, 101, 25))
+    ax.xaxis.set_major_formatter(PercentFormatter())
+    clean_ax(ax, axis="x")
+    ax.spines["left"].set_visible(False)
+    ax.set_yticks([])
+
+    for x, label, align in ((-0.88, heading, "left"), (-0.30, "Dataset", "left"),
+                            (0.50, outcome, "center"), (1.36, counts, "right"),
+                            (1.68, "Rate", "right")):
+        ax.annotate(label, (x, 1), xycoords="axes fraction", xytext=(0, 10),
+                    textcoords="offset points", ha=align, weight="bold", fontsize=10.5)
+
+    labels = dict(transform=ax.get_yaxis_transform(), ha="right", va="center")
+    y = 0
+    for label, rows in groups:
+        if y:
+            ax.axhline(y - 0.5, xmin=-0.88, xmax=1.68, color=GRID, clip_on=False)
+        ax.text(-0.88, y + (len(rows) - 1) / 2, label, transform=ax.get_yaxis_transform(),
+                va="center", fontsize=10.5)
+        for source, ci in rows.items():
+            color = SOURCE_COLORS.get(source, INK)
+            ax.text(-0.30, y, SOURCE_NAMES.get(source, source), va="center",
+                    transform=ax.get_yaxis_transform(), color=color)
+            if ci["n"]:
+                ax.hlines(y, 100 * ci["ci_low"], 100 * ci["ci_high"], color=color, lw=2.2)
+                marker = "o" if source == "agh" else "s"
+                ax.plot(100 * ci["rate"], y, marker, color=color, ms=6.5, clip_on=False)
+            ax.text(1.36, y, count_format.format(**ci) if ci["n"] else "–", **labels)
+            ax.text(1.68, y, format_pct(ci["k"], ci["n"]), weight="bold", **labels)
+            y += 1
+    ax.set_ylim(y - 0.5, -0.5)
+    save_figure(fig, output)
+
+
 def plot_figure_1_overall(stats_payload, output):
     """Print-scaled Figure 1: literal edits (A), LLM categories (B), and category by edit type (C)."""
     overall = stats_payload["overall"]
@@ -1431,14 +1471,13 @@ def plot_time_category(terms, category, output, *, also_pdf=True):
     save_figure(fig, output, also_pdf=also_pdf)
 
 
-def time_plots(counts, sources, selections, output, *, also_pdf=True, tables_only=False):
+def quarterly_statistics(counts, sources, selections):
     def series(term):
         return {source: counts.series(source, term) for source in sources}
 
     overall = series(None)
     terms = {term: series(term) for statements in selections.values() for term in statements}
-    output.mkdir(parents=True, exist_ok=True)
-    trends_payload = {
+    return {
         "method": {
             "bin": "calendar quarter",
             "min_n": MIN_N,
@@ -1453,6 +1492,12 @@ def time_plots(counts, sources, selections, output, *, also_pdf=True, tables_onl
         "overall": overall,
         "terms": terms,
     }
+
+
+def time_plots(counts, sources, selections, output, *, also_pdf=True, tables_only=False):
+    trends_payload = quarterly_statistics(counts, sources, selections)
+    overall, terms = trends_payload["overall"], trends_payload["terms"]
+    output.mkdir(parents=True, exist_ok=True)
     (output / "trends.json").write_text(json.dumps(trends_payload, indent=2, allow_nan=False))
     if tables_only:
         return [], trends_payload
@@ -1488,6 +1533,8 @@ def build_statistics(results, groups, extras, trends_payload, selections):
             "excluded_reports": m["excluded_reports"],
             "included_reports": included,
             "input_status_counts": m["input_status_counts"],
+            "attempt_counts": m["attempt_counts"],
+            "api_attempts": m["api_attempts"],
             "edit_rate": wilson_ci(edited, included),
             "classification_coverage": wilson_ci(classified, edited),
             "skip_rate": wilson_ci(m["skipped_reports"], edited),
@@ -1704,7 +1751,7 @@ def export_tables(stats_payload, output):
                     "ci_low_pct": lo, "ci_high_pct": hi,
                     "ehj_pct": format_pct(ci["k"], ci["n"]),
                     "cramers_v": f"{hom['cramers_v']:.4f}" if hom["cramers_v"] is not None else "",
-                    "homogeneity_p": format_p(hom["p_value"]),
+                    "homogeneity_p": format_p(hom["p_value"]) if hom["p_value"] is not None else "",
                 })
     _write_csv(
         tables_dir / "table_edit_type_by_category.csv",
@@ -1871,6 +1918,110 @@ def export_run(root):
     return _write_run(snapshot, root, root / "figures")
 
 
+def classification_path(config):
+    cfg = load_config(config)
+    if cfg["experiment"] != "llm_edits":
+        raise ValueError("These plots require experiment: llm_edits.")
+    return Path(cfg["save_path"]) / "llm_edits" / cfg["data_name"] / cfg["plots"]["run_id"] / "pairs.jsonl"
+
+
+@dataclass
+class CohortResults:
+    results: dict
+    groups: dict
+    times: TimeCounts
+    extras: ExtraCounts
+    snapshots: list
+    run_ids: dict
+    methods: dict
+
+    def statistics(self, trends, selections):
+        stats = build_statistics(self.results, self.groups, self.extras, trends, selections)
+        if self.run_ids:
+            stats["metadata"].update(run_ids=self.run_ids, methods=self.methods)
+            stats["patient_clusters"] = self.times.cluster_summary
+        return stats
+
+
+def collect_results(paths, selections, *, cache, heed_root, workers, agh_patient_field,
+                    refresh_cache, tables_only, keep_pairs=False, examples=0):
+    """Stream saved classifications and reuse the private counts cache when inputs match."""
+    statements = {statement for terms in selections.values() for statement in terms}
+
+    counts, groups, snapshots = {}, {}, []
+    labels = {"LLM": "category"}
+    times = TimeCounts(statements, heed_root, workers,
+                       patient_field=agh_patient_field if tables_only else None)
+    extras = ExtraCounts(selections)
+    keep_pairs = keep_pairs and not tables_only
+    study_runs = {}
+    methods = {}
+    study_sources = {}
+    if tables_only:
+        for path in paths:
+            run = json.loads((path.parent / "run.json").read_text())
+            if not run.get("completed"):
+                raise ValueError(f"Run is incomplete: {path.parent}")
+            source, = SOURCES[run["data_name"]]
+            if source in study_runs:
+                raise ValueError(f"More than one run for {source}.")
+            study_runs[source] = run["run_id"]
+            study_sources[path] = source
+            # Retain the actual study settings, excluding paths, endpoints and credentials.
+            methods[source] = {key: run[key] for key in (
+                "normalization", "llm_input_normalization", "empty_reports",
+                "truncate", "remove", "skip", "prompt",
+            ) if key in run}
+            llm = run.get("llm", {})
+            methods[source]["llm"] = {key: llm[key] for key in (
+                "backend", "model", "temperature", "max_tokens", "max_attempts",
+            ) if key in llm}
+    key = _cache_key(paths, selections, examples, keep_pairs, heed_root)
+    if tables_only:
+        key["agh_patient_field"] = agh_patient_field
+    cached = _load_cache(cache, key, times, extras) if not refresh_cache else None
+
+    def consume(record):
+        count_statements(record, groups, labels, statements, examples=examples)
+        extras.count(record)
+        times.count(record)
+        if tables_only:
+            # Keep only the study vocabulary in the aggregate cache.
+            if record["change"] is not None:
+                selected = {k: [t for t in record[k] if t in statements] for k in ("added", "deleted", "retained")}
+                record = {**record, **selected}
+            _count(counts, record)
+
+    if cached is not None:
+        counts, groups, snapshots = cached
+    else:
+        for path in paths:
+            if tables_only:
+                if read_pairs(path, consume, sources=(study_sources[path],)):
+                    raise ValueError(f"Unfinished last record in {path}")
+                continue
+            snapshot = _snapshot(path.parent, path=path, consume=consume, keep_pairs=keep_pairs, totals=counts)
+            if keep_pairs:
+                snapshots.append((path.parent, snapshot))
+        times.finish()
+        _save_cache(cache, key, counts, groups, times, extras, snapshots)
+
+    if not counts:
+        raise ValueError("No AGH or HEEDB pairs found.")
+    results = summarize(counts, empty_reports="saved pairs", undefined_ratio=None)
+    if tables_only:
+        for path, source in study_sources.items():
+            saved_summary = path.parent / "summary.json"
+            if saved_summary.is_file():
+                with saved_summary.open() as handle:
+                    original = json.load(handle)[source]
+                for field in ("input_reports", "included_reports", "edited_reports", "category_counts"):
+                    if original[field] != results[source][field]:
+                        raise ValueError(f"{source}: {field} differs from {saved_summary}")
+                del original
+    return CohortResults(results, groups, times, extras, snapshots, study_runs, methods)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     inputs = parser.add_mutually_exclusive_group()
@@ -1904,82 +2055,25 @@ def main():
         if any(not statement.strip() for statement in statements):
             parser.error("--statements cannot contain blank statements.")
         selections = {"": statements}
-    statements = {statement for terms in selections.values() for statement in terms}
-
     paths = args.pairs or [root / "pairs.jsonl" for root in args.runs or []]
-    for config in args.config or []:
-        cfg = load_config(config)
-        if cfg["experiment"] != "llm_edits":
-            parser.error("These plots require experiment: llm_edits.")
-        paths.append(Path(cfg["save_path"]) / "llm_edits" / cfg["data_name"] / cfg["plots"]["run_id"] / "pairs.jsonl")
+    paths.extend(classification_path(config) for config in args.config or [])
     if len({path.resolve() for path in paths}) != len(paths):
         parser.error("Input paths must be distinct.")
 
     output = args.output or (paths or args.annotations)[0].parent / "figures"
-    counts, groups, jobs, snapshots = {}, {}, [], []
-    labels = {"LLM": "category"}
-    times = TimeCounts(statements, args.heed_root, args.workers,
-                       patient_field=args.agh_patient_field if args.tables_only else None)
-    extras = ExtraCounts(selections)
-    keep_pairs = bool(args.config or args.runs) and not args.tables_only
-    study_runs = {}
-    study_sources = {}
-    if args.tables_only:
-        if not paths or args.annotations:
-            parser.error("--tables-only requires saved cohort pairs; analyse reviewers separately.")
-        for path in paths:
-            run = json.loads((path.parent / "run.json").read_text())
-            if not run.get("completed"):
-                parser.error(f"Run is incomplete: {path.parent}")
-            source, = SOURCES[run["data_name"]]
-            if source in study_runs:
-                parser.error(f"More than one run for {source}.")
-            study_runs[source] = run["run_id"]
-            study_sources[path] = source
-    cache = output / ".cache" / "analysis.json"
-    key = _cache_key(paths, selections, args.examples, keep_pairs, args.heed_root)
-    if args.tables_only:
-        key["agh_patient_field"] = args.agh_patient_field
-    cached = _load_cache(cache, key, times, extras) if paths and not args.refresh_cache else None
-
-    def consume(record):
-        count_statements(record, groups, labels, statements, examples=args.examples)
-        extras.count(record)
-        times.count(record)
+    if args.tables_only and (not paths or args.annotations):
+        parser.error("--tables-only requires saved cohort pairs; analyse reviewers separately.")
+    jobs, snapshots, results, groups = [], [], {}, {}
+    statements = {statement for terms in selections.values() for statement in terms}
+    if paths:
+        cohort = collect_results(
+            paths, selections, cache=output / ".cache" / "analysis.json", heed_root=args.heed_root,
+            workers=args.workers, agh_patient_field=args.agh_patient_field, refresh_cache=args.refresh_cache,
+            tables_only=args.tables_only, keep_pairs=bool(args.config or args.runs), examples=args.examples,
+        )
+        results, groups, times, snapshots = cohort.results, cohort.groups, cohort.times, cohort.snapshots
+        labels = {"LLM": "category"}
         if args.tables_only:
-            # Keep only the study vocabulary in the aggregate cache.
-            if record["change"] is not None:
-                selected = {k: [t for t in record[k] if t in statements] for k in ("added", "deleted", "retained")}
-                record = {**record, **selected}
-            _count(counts, record)
-
-    if cached is not None:
-        counts, groups, snapshots = cached
-    elif paths:
-        for path in paths:
-            if args.tables_only:
-                if read_pairs(path, consume, sources=(study_sources[path],)):
-                    raise ValueError(f"Unfinished last record in {path}")
-                continue
-            snapshot = _snapshot(path.parent, path=path, consume=consume, keep_pairs=keep_pairs, totals=counts)
-            if keep_pairs:
-                snapshots.append((path.parent, snapshot))
-        times.finish()
-        _save_cache(cache, key, counts, groups, times, extras, snapshots)
-
-    results = {}
-    if counts:
-        results = summarize(counts, empty_reports="saved pairs", undefined_ratio=None)
-        if args.tables_only:
-            for path, source in study_sources.items():
-                saved_summary = path.parent / "summary.json"
-                if saved_summary.is_file():
-                    with saved_summary.open() as handle:
-                        original = json.load(handle)[source]
-                    for field in ("input_reports", "included_reports", "edited_reports", "category_counts"):
-                        if original[field] != results[source][field]:
-                            raise ValueError(f"{source}: {field} differs from {saved_summary}")
-                    del original
             _, combined_trends = time_plots(times, results, selections, output / "time_trends",
                                             tables_only=True)
         else:
@@ -2006,7 +2100,7 @@ def main():
             jobs.extend(qc_plots(results, supp_dir / "qc"))
 
         # Export full statistics JSON and flat CSV tables.
-        stats_payload = build_statistics(results, groups, extras, combined_trends, selections)
+        stats_payload = cohort.statistics(combined_trends, selections)
         if not args.tables_only:
             jobs.append(partial(plot_figure_1_overall, stats_payload,
                                 main_dir / "Figure_1_overall_and_edit_types.png"))
@@ -2018,9 +2112,6 @@ def main():
             if combined_trends is not None:
                 jobs.append(partial(plot_figure_2_temporal, combined_trends["overall"],
                                     main_dir / "Figure_4_temporal_trends.png"))
-        if study_runs:
-            stats_payload["metadata"]["run_ids"] = study_runs
-            stats_payload["patient_clusters"] = times.cluster_summary
         output.mkdir(parents=True, exist_ok=True)
         (output / "statistics.json").write_text(json.dumps(stats_payload, indent=2, allow_nan=False) + "\n")
         export_tables(stats_payload, output)

@@ -1,4 +1,4 @@
-"""Extract annotated HTML, compute EHJ-DH reliability/bias statistics, and plot Figure 4."""
+"""Analyse agreement between the model and physicians in the review sample."""
 
 import argparse
 import json
@@ -137,7 +137,7 @@ def _merge_annotators(results):
             if key in index:
                 raise ValueError(f"Duplicate pair in {name}: {key}")
             if key in merged and any(record.get(field) != merged[key].get(field) for field in (
-                "model_category", "model_explanation", "software_report", "physician_report",
+                "model_category", "model_explanation", "software_report", "physician_report", "added", "deleted",
             )):
                 raise ValueError(f"Reports or LLM output differ for {key} in {name}.")
             index[key] = record
@@ -248,9 +248,14 @@ def _analyze_subset(rows, names, *, n_boot=DEFAULT_BOOTSTRAP, seed=DEFAULT_SEED,
     # Physician majority labels within each sampled model stratum.
     by_llm_stratum = {}
     for stratum in LLM_STRATA:
-        sub = [r["consensus"] for r in paired if r["model_category"] == stratum]
+        sampled = [r for r in rows if r["model_category"] == stratum]
+        complete = [r for r in sampled if r["complete_humans"]]
+        sub = [r["consensus"] for r in complete if r["consensus"] is not None]
         n_s = len(sub)
         by_llm_stratum[stratum] = {
+            "sampled": len(sampled),
+            "incomplete": len(sampled) - len(complete),
+            "no_majority": len(complete) - n_s,
             "n": n_s,
             **{cat: wilson_ci(sum(v == cat for v in sub), n_s) for cat in CATEGORIES},
         }
@@ -422,141 +427,20 @@ def format_report_text(stats_data):
 
 
 def plot_figure_4_agreement(stats_data, output):
-    """Print-scaled agreement figure: physician label by LLM stratum (A) and reliability forest plot (B)."""
-    import matplotlib
-    matplotlib.use("Agg")
+    """Show exact matches among pairs with a physician majority, by sampled model label."""
+    from ecg_data.analysis.software_v_human.plot_llm_edits import STYLE, plot_proportions
     import matplotlib.pyplot as plt
-    from matplotlib.patches import Patch
-    from matplotlib.ticker import PercentFormatter
 
-    from ecg_data.analysis.software_v_human.plot_llm_edits import (
-        CATEGORY_COLORS,
-        INK,
-        MUTED,
-        SOURCE_COLORS,
-        STYLE,
-        clean_ax,
-        save_figure,
-    )
-
+    groups = []
+    for label in ("factual", "preferential"):
+        rows = {}
+        for source, block in stats_data["by_source"].items():
+            ci = block["llm_vs_consensus"]["by_llm_stratum"][label][label]
+            rows[source] = ci
+        groups.append((label.title(), rows))
     with plt.rc_context(STYLE):
-        sources = [s for s in ("agh", "heedb_old") if s in stats_data["by_source"]]
-        if not sources:
-            sources = list(stats_data["by_source"])
-        n_annotators = stats_data["metadata"]["n_annotators"]
-        ref_label = "Physician consensus" if n_annotators > 1 else "Physician"
-
-        fig, (ax_a, ax_b) = plt.subplots(
-            1, 2, figsize=(7.6, 5.2),
-            gridspec_kw={"width_ratios": [1.15, 1.45]},
-            layout="constrained",
-        )
-
-        # Panel A: 100% stacked vertical bars of physician labels within each LLM stratum & dataset.
-        bar_labels, bar_positions = [], []
-        pos = 0.0
-        for s_idx, stratum in enumerate(LLM_STRATA):
-            if s_idx > 0:
-                pos += 0.60
-            group_start = pos
-            for src in sources:
-                bar_positions.append(pos)
-                bar_labels.append(SOURCE_LABELS.get(src, src))
-                st = stats_data["by_source"][src]["llm_vs_consensus"]["by_llm_stratum"][stratum]
-                total = st["n"]
-                bottom = 0.0
-                for cat in CATEGORIES:
-                    cnt = st[cat]["k"]
-                    height = 100.0 * cnt / total if total else 0.0
-                    ax_a.bar(pos, height, 0.56, bottom=bottom, color=CATEGORY_COLORS[cat],
-                             edgecolor="white", linewidth=0.9)
-                    if height >= 10.0:
-                        ax_a.text(pos, bottom + height / 2.0, format_pct(cnt, total),
-                                  ha="center", va="center", color="white", fontsize=7.5)
-                    bottom += height
-                ax_a.text(pos, 102.5, f"n={total}", ha="center", va="bottom", fontsize=8.5, color=MUTED)
-                pos += 0.90
-            group_center = (group_start + (pos - 0.90)) / 2.0
-            ax_a.text(group_center, -0.14, f"LLM: {stratum.title()}",
-                      transform=ax_a.get_xaxis_transform(),
-                      ha="center", va="top", fontsize=9, fontweight="bold", color=INK)
-
-        ax_a.set(ylim=(0, 114), ylabel=f"{ref_label} label (%)",
-                 xticks=bar_positions, xticklabels=bar_labels,
-                 xlim=(-0.55, pos - 0.35))
-        ax_a.set_yticks(range(0, 101, 20))
-        ax_a.yaxis.set_major_formatter(PercentFormatter())
-        ax_a.tick_params(axis="x", labelsize=8.5)
-        ax_a.tick_params(axis="y", labelsize=10)
-        ax_a.set_title(f"A   {ref_label}", loc="left", fontsize=11.5, fontweight="bold", pad=10)
-        ax_a.legend(
-            handles=[Patch(facecolor=CATEGORY_COLORS[c], label=c.title()) for c in CATEGORIES],
-            loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=3, frameon=False,
-            fontsize=9, columnspacing=0.6, handlelength=0.9, handletextpad=0.3,
-        )
-        clean_ax(ax_a)
-
-        # Panel B: Reliability forest plot (95% stratified bootstrap CIs).
-        forest_rows = []
-        dividers = []
-        subsets = [("Overall", INK, stats_data["overall"])] + [
-            (SOURCE_LABELS.get(s, s), SOURCE_COLORS.get(s, MUTED), stats_data["by_source"][s])
-            for s in sources
-        ]
-        if n_annotators >= 2:
-            for name, color, blk in subsets:
-                forest_rows.append((rf"Fleiss' $\kappa$ ({name})", color,
-                                    blk["inter_physician"]["three_category"]["fleiss_kappa"]))
-            dividers.append(len(forest_rows) - 0.5)
-            for name, color, blk in subsets:
-                forest_rows.append((f"Physician AC1 ({name})", color,
-                                    blk["inter_physician"]["three_category"]["gwet_ac1"]))
-            dividers.append(len(forest_rows) - 0.5)
-        for name, color, blk in subsets:
-            forest_rows.append((rf"LLM $\kappa$ ({name})", color,
-                                blk["llm_vs_consensus"]["three_category_agreement"]["cohen_kappa"]))
-        dividers.append(len(forest_rows) - 0.5)
-        for name, color, blk in subsets:
-            forest_rows.append((f"LLM AC1 ({name})", color,
-                                blk["llm_vs_consensus"]["three_category_agreement"]["gwet_ac1"]))
-        if stats_data["overall"].get("post_stratified"):
-            dividers.append(len(forest_rows) - 0.5)
-            for name, color, blk in subsets:
-                if blk.get("post_stratified"):
-                    forest_rows.append((rf"Weighted LLM $\kappa$ ({name})", color,
-                                        blk["post_stratified"]["cohen_kappa"]))
-
-        y_pos = np.arange(len(forest_rows))
-        for div in dividers:
-            ax_b.axhline(div, color="#E5E7EB", linestyle="--", linewidth=0.9)
-        for y, (_, color, item) in enumerate(forest_rows):
-            est = item.get("estimate")
-            if est is None:
-                continue
-            lo, hi = item.get("ci_low"), item.get("ci_high")
-            if lo is not None and hi is not None:
-                ax_b.errorbar(est, y, xerr=[[max(0.0, est - lo)], [max(0.0, hi - est)]],
-                              fmt="o", color=color, markersize=5.5, linewidth=1.6, capsize=2.8)
-                txt = f"{est:.2f} ({lo:.2f}–{hi:.2f})"
-            else:
-                ax_b.plot(est, y, "o", color=color, markersize=5.5)
-                txt = f"{est:.2f}"
-            ax_b.text(1.06, y, txt, va="center", ha="left", fontsize=10, color=color)
-
-        low_bounds = [row[2]["ci_low"] for row in forest_rows if row[2].get("ci_low") is not None]
-        x_min = min(0.0, min(low_bounds) - 0.05) if low_bounds else 0.0
-        ax_b.axvline(0.0, color="#9CA3AF", linestyle=":", linewidth=1.0)
-        ax_b.set(xlim=(x_min - 0.04, 1.68), ylim=(len(forest_rows) - 0.4, -0.6),
-                 xticks=(0.0, 0.2, 0.4, 0.6, 0.8, 1.0),
-                 xlabel="Coefficient (95% CI)")
-        ax_b.set_yticks(y_pos)
-        ax_b.set_yticklabels([row[0] for row in forest_rows], fontsize=10)
-        ax_b.tick_params(axis="x", labelsize=10)
-        ax_b.set_title("B   Agreement coefficients", loc="left", fontsize=11.5, fontweight="bold", pad=10)
-        clean_ax(ax_b, axis="x")
-        ax_b.spines["bottom"].set_bounds(x_min, 1.0)
-
-        save_figure(fig, output)
+        plot_proportions(groups, output, heading="Model label", outcome="Exact agreement (95% CI)",
+                         counts="Matches", count_format="{k}/{n}")
 
 
 def print_reports(record):
