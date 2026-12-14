@@ -92,7 +92,7 @@ HEEDB & Model vs majority & 147 & 0.45 (95\% CI 0.33 to 0.57) & 0.63 (95\% CI 0.
 \begin{minipage}{\linewidth}\footnotesize Fleiss' \(\kappa\) uses all fully rated pairs. Cohen's \(\kappa\) compares the model with the physician majority when one exists. Intervals are 95\% bootstrap intervals stratified by dataset and model label.\end{minipage}
 \end{table}
 
-We report edits by clinical category (Figure~\ref{fig:s-clinical_categories}), statement (Figure~\ref{fig:s-statement_highlights}) and calendar quarter (Figure~\ref{fig:s-quarterly_edits}).
+We report edits by clinical category (Figure~\ref{fig:s-clinical_categories}), statement (Figure~\ref{fig:s-statement_highlights}), non-predefined statement (Figure~\ref{fig:s-other_statements}) and calendar quarter (Figure~\ref{fig:s-quarterly_edits}).
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{generated/clinical_categories.pdf}
@@ -104,6 +104,12 @@ We report edits by clinical category (Figure~\ref{fig:s-clinical_categories}), s
 \includegraphics[width=\linewidth]{generated/statement_highlights.pdf}
 \caption{The 15 most frequently edited predefined statements across both datasets. A shows the edit rate among pairs mentioning the statement. B shows positive predictive value (PPV) among automated reports mentioning the statement, using the reviewed report as reference. Horizontal lines show 95\% Wilson intervals.}\label{fig:s-statement_highlights}
 \par\smallskip\begin{minipage}{\linewidth}\small Alt text: Circles show AGH and squares show HEEDB. Statements are ordered by mean edit rate.\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{generated/other_statements.pdf}
+\caption{The 20 most frequently changed statements among edits confined to statements outside the 69 predefined terms. Bars show the percentage of other-statements-only edited pairs changing each statement, split by model label (preferential or factual). A pair may change more than one statement. Direction gives the dominant change type (\(-\) deleted, \(+\) added, \(\pm\) mixed) with the percentage deleted.}\label{fig:s-other_statements}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Two stacked bar panels show AGH (A) and HEEDB (B) with pair counts, preferential percentages and edit directions.\end{minipage}
 \end{figure}
 
 \begin{figure}[htbp]\centering
