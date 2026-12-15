@@ -27,12 +27,12 @@ Uncertain & 0 (0.0\%, 0.0--<0.1) & 1 (<0.1\%, 0.0--<0.1) \\
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{generated/overall_edits.pdf}
-\caption{Proportion of classified edits labelled factual by the model. The first three groups describe literal changes. The last two groups divide the same pairs by whether any of the 69 predefined statements changed. Horizontal lines show 95\% Wilson confidence intervals (CI). Narrow intervals may fall within the markers.}\label{fig:overall_edits}
-\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Circles show AGH and squares show HEEDB. Each row gives the number of classified edits and the percentage labelled factual for that group.\end{minipage}
+\caption{Percentage of edited reports classified as factual by the large language model. Panel A stratifies edited reports by edit type (added only, deleted only, or added and deleted). Panel B stratifies the same edited reports by whether any of the 69 predefined statements changed (predefined statement edited vs other statements only). Most 95\% Wilson confidence intervals are narrower than the markers.}\label{fig:overall_edits}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Circles show AGH and squares show HEEDB across two panels: edit type and statement group.\end{minipage}
 \end{figure}
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{generated/agreement.pdf}
-\caption{Agreement between the model and the physician majority in the review sample. Matches count identical labels among fully rated pairs with a majority. Horizontal lines show 95\% Wilson confidence intervals.}\label{fig:agreement}
-\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Circles show AGH and squares show HEEDB. Rows compare exact agreement for edits the model labelled factual or preferential.\end{minipage}
+\includegraphics[width=\linewidth]{generated/physician_agreement_by_edit.pdf}
+\caption{Agreement between the large language model and the physician majority in the 300-pair validation sample (298 pairs with a majority decision). Panel A shows exact agreement by model label and dataset. Panel B stratifies preferential model labels by edit type (added and deleted vs added only or deleted only) in an exploratory post hoc analysis. All sampled pairs involved a predefined statement. Horizontal lines show 95\% Wilson confidence intervals (CI).}\label{fig:physician_agreement_by_edit}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Circles show AGH and squares show HEEDB across two panels: overall agreement by model label and preferential agreement by edit type.\end{minipage}
 \end{figure}

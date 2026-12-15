@@ -1,5 +1,5 @@
 \begin{table}[htbp]\centering\small
-\caption{Literal edit types and model classifications.}\label{tab:s-edit-type}
+\caption{Edit types and large language model classifications by dataset.}\label{tab:s-edit-type}
 \begin{tabular}{@{}lcccc@{}}\toprule
 Edit type & Report pairs & Preferential & Factual & Uncertain \\
 \midrule
@@ -15,50 +15,10 @@ Deleted only & 587,537 (6.3\%) & \shortstack{241,600 (41.1\%) \\ 41.0--41.2} & \
 Added and deleted & 2,761,753 (29.5\%) & \shortstack{44,982 (1.6\%) \\ 1.6--1.6} & \shortstack{2,716,770 (98.4\%) \\ 98.4--98.4} & \shortstack{1 (<0.1\%) \\ 0.0--<0.1} \\[4pt]
 \bottomrule\end{tabular}
 \par\smallskip
-\begin{minipage}{\linewidth}\footnotesize Report-pair percentages use all retained pairs in each dataset. Category percentages use classified edited pairs within each edit type. The second line gives the 95\% Wilson interval in percent.\end{minipage}
+\begin{minipage}{\linewidth}\footnotesize Report-pair percentages use all retained pairs in each dataset. Model-label percentages use edited pairs within each edit type. The second line gives the 95\% Wilson confidence interval in per cent.\end{minipage}
 \end{table}
 
 In AGH, pairs were excluded for software empty only (2), physician empty only (200), ED note phrase (324,338). In HEEDB, pairs were excluded for software empty only (11,785), physician empty only (33,159), both reports empty (10,759).
-
-AGH had patient identifiers for 2,840,775 of 2,840,775 retained pairs.
-
-HEEDB had patient identifiers for 9,341,450 of 9,368,447 retained pairs. Supplementary Table~\ref{tab:s-clusters} gives the estimates for linked report pairs.
-
-\begin{table}[htbp]\centering\small
-\caption{Sensitivity analysis allowing for repeated ECGs within patients.}\label{tab:s-clusters}
-\begin{tabular}{@{}lcccc@{}}\toprule
-Dataset & Outcome & Patients & Report pairs & Events \\
-\midrule
-AGH & Any edit & 768,124 & 2,840,775 & 1,081,033 (38.1\%, 38.0--38.2) \\
-AGH & Preferential & 396,336 & 1,081,033 & 194,841 (18.0\%, 17.9--18.1) \\
-AGH & Factual & 396,336 & 1,081,033 & 886,192 (82.0\%, 81.9--82.1) \\
-AGH & Uncertain & 396,336 & 1,081,033 & 0 (0.0\%) \\
-HEEDB & Any edit & 2,033,976 & 9,341,450 & 3,723,281 (39.9\%, 39.8--39.9) \\
-HEEDB & Preferential & 1,200,180 & 3,723,281 & 356,082 (9.6\%, 9.5--9.6) \\
-HEEDB & Factual & 1,200,180 & 3,723,281 & 3,367,198 (90.4\%, 90.4--90.5) \\
-HEEDB & Uncertain & 1,200,180 & 3,723,281 & 1 (<0.1\%, 0.0--<0.1) \\
-\bottomrule\end{tabular}
-\par\smallskip
-\begin{minipage}{\linewidth}\footnotesize Events are counts with percentages and, where estimable, 95\% patient-clustered intervals. Any edit uses linked retained pairs. Model categories use linked classified pairs.\end{minipage}
-\end{table}
-
-\begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
-\caption{Quarterly temporal trend estimates (percentage points per year).}\label{tab:s-trends}
-\begin{tabular}{@{}lcccccc@{}}\toprule
-Dataset & Series & Quarters & Pairs & WLS-HAC (primary) & OLS (sensitivity) & DW \\
-\midrule
-AGH & Any edit & 101 & 2,840,773 & \shortstack{\(-0.48\) (\(-0.88\) to \(-0.08\)) \\ \(\mathit{P} = 0.02\)} & \(-0.23\) & 0.22 \\[4pt]
-AGH & Factual rate & 101 & 2,840,773 & \shortstack{\(-0.60\) (\(-0.82\) to \(-0.39\)) \\ \(\mathit{P} < 0.0001\)} & \(-0.48\) & 0.34 \\[4pt]
-AGH & Preferential rate & 101 & 2,840,773 & \shortstack{\(+0.12\) (\(-0.12\) to \(+0.37\)) \\ \(\mathit{P} = 0.33\)} & \(+0.25\) & 0.23 \\[4pt]
-AGH & Factual share & 101 & 1,081,033 & \shortstack{\(-0.61\) (\(-1.12\) to \(-0.11\)) \\ \(\mathit{P} = 0.02\)} & \(-0.65\) & 0.24 \\[4pt]
-HEEDB & Any edit & 173 & 9,368,438 & \shortstack{\(-0.91\) (\(-1.29\) to \(-0.52\)) \\ \(\mathit{P} < 0.0001\)} & \(-1.47\) & 0.01 \\[4pt]
-HEEDB & Factual rate & 173 & 9,368,438 & \shortstack{\(-0.89\) (\(-1.24\) to \(-0.54\)) \\ \(\mathit{P} < 0.0001\)} & \(-1.42\) & 0.01 \\[4pt]
-HEEDB & Preferential rate & 173 & 9,368,438 & \shortstack{\(-0.02\) (\(-0.06\) to \(+0.03\)) \\ \(\mathit{P} = 0.39\)} & \(-0.05\) & 0.10 \\[4pt]
-HEEDB & Factual share & 173 & 3,724,283 & \shortstack{\(-0.12\) (\(-0.16\) to \(-0.08\)) \\ \(\mathit{P} < 0.0001\)} & \(-0.13\) & 0.22 \\[4pt]
-\bottomrule\end{tabular}
-\par\smallskip
-\begin{minipage}{\linewidth}\footnotesize Slopes give the average change in percentage points per year. WLS weights by quarterly denominator. Its 95\% confidence intervals and two-sided \(P\)-values use Newey--West HAC standard errors. The OLS slope gives each quarter equal weight. DW is the Durbin--Watson statistic of WLS residuals. Values near zero indicate positive serial autocorrelation.\end{minipage}
-\end{table}
 
 \begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{Physician ratings by dataset and model label.}\label{tab:s-reviews}
@@ -73,8 +33,6 @@ HEEDB & Preferential & 75 & 0 & 1 & 37 & 36 & 1 \\
 \par\smallskip
 \begin{minipage}{\linewidth}\footnotesize Incomplete pairs lack at least one rating. Split pairs received three different labels. The last three columns count pairs with a physician majority for each label.\end{minipage}
 \end{table}
-
-Only the model labelled the edit factual in 13 pairs. Only the physician majority did so in 45 pairs.
 
 \begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{Agreement in the review sample.}\label{tab:s-agreement}
@@ -92,30 +50,42 @@ HEEDB & Model vs majority & 148 & 0.45 (95\% CI 0.33 to 0.57) & 0.64 (95\% CI 0.
 \begin{minipage}{\linewidth}\footnotesize Fleiss' \(\kappa\) uses all fully rated pairs. Cohen's \(\kappa\) compares the model with the physician majority when one exists. Intervals are 95\% bootstrap intervals stratified by dataset and model label.\end{minipage}
 \end{table}
 
-We report edits by clinical category (Figure~\ref{fig:s-clinical_categories}), predefined statement (Figure~\ref{fig:s-statement_highlights}), other statements only (Figure~\ref{fig:s-other_statements}) and calendar quarter (Figure~\ref{fig:s-quarterly_edits}).
+\begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Agreement between the model and the physician majority by edit type (exploratory post hoc analysis).}\label{tab:s-review-edit-type}
+\begin{tabular}{@{}lccccccc@{}}\toprule
+Model label & Edit type & Sampled & Majority & \shortstack{Factual \\ (unan.)} & \shortstack{Preferential \\ (unan.)} & \shortstack{Uncertain \\ (unan.)} & \shortstack{Match \\ (95\% CI)} \\[4pt]
+\midrule
+\multicolumn{8}{l}{\textbf{AGH}} \\
+Factual & Added only & 5 & 5 & 4 (2) & 1 (0) & 0 (0) & 4/5 (80\%, 38--96) \\
+Factual & Deleted only & 7 & 7 & 6 (4) & 1 (0) & 0 (0) & 6/7 (86\%, 49--97) \\
+Factual & Added and deleted & 63 & 63 & 55 (46) & 7 (2) & 1 (1) & 55/63 (87\%, 77--93) \\
+Preferential & Added only & 9 & 9 & 4 (2) & 5 (3) & 0 (0) & 5/9 (56\%, 27--81) \\
+Preferential & Deleted only & 4 & 4 & 3 (0) & 1 (0) & 0 (0) & 1/4 (25\%, 5--70) \\
+Preferential & Added and deleted & 62 & 62 & 1 (1) & 60 (48) & 1 (0) & 60/62 (97\%, 89--99) \\
+\multicolumn{8}{l}{\textbf{HEEDB}} \\
+Factual & Added only & 2 & 2 & 2 (1) & 0 (0) & 0 (0) & 2/2 (100\%, 34--100) \\
+Factual & Deleted only & 6 & 5 & 5 (3) & 0 (0) & 0 (0) & 5/5 (100\%, 57--100) \\
+Factual & Added and deleted & 67 & 67 & 64 (47) & 3 (0) & 0 (0) & 64/67 (96\%, 88--98) \\
+Preferential & Added only & 48 & 47 & 32 (17) & 15 (8) & 0 (0) & 15/47 (32\%, 20--46) \\
+Preferential & Deleted only & 2 & 2 & 2 (0) & 0 (0) & 0 (0) & 0/2 (0\%, 0--66) \\
+Preferential & Added and deleted & 25 & 25 & 3 (2) & 21 (19) & 1 (0) & 21/25 (84\%, 65--94) \\
+\bottomrule\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize Majority counts pairs with three ratings for which at least two physicians agreed. Unanimous decisions appear in parentheses (unan.). Match gives exact model--majority agreement with 95\% Wilson confidence intervals (CI).\end{minipage}
+\end{table}
+
+We summarize edits by clinical category (Supplementary Figure~\ref{fig:s-clinical_categories}), predefined statement (Figure~\ref{fig:statement_highlights}) and other statements only (Supplementary Figure~\ref{fig:s-other_statements}).
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{generated/clinical_categories.pdf}
-\caption{Changes by clinical category. A shows the percentage of pairs mentioning a category with a change in that category. Other statements have no predefined mention denominator (N/A*). B shows the percentage of classified edits in each category labelled factual at the report level. A pair may contribute to several categories. Horizontal lines show 95\% Wilson intervals.}\label{fig:s-clinical_categories}
-\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Circles show AGH and squares show HEEDB for nine categories and changes confined to other statements.\end{minipage}
-\end{figure}
-
-\begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{generated/statement_highlights.pdf}
-\caption{The 15 most frequently edited predefined statements across both datasets. A shows the edit rate among pairs mentioning the statement. B shows positive predictive value (PPV) among automated reports mentioning the statement, using the reviewed report as reference. Horizontal lines show 95\% Wilson intervals.}\label{fig:s-statement_highlights}
-\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Circles show AGH and squares show HEEDB. Statements are ordered by mean edit rate.\end{minipage}
+\caption{Edit rates and model factual classifications across the nine clinical categories and edits confined to other statements only. Panel A shows the category edit rate among report pairs mentioning any statement in the category (not applicable to other statements only, N/A*). Panel B shows the percentage of edited reports in each category classified as factual at the report level. A report pair can contribute to multiple categories. Most 95\% Wilson confidence intervals are narrower than the markers.}\label{fig:s-clinical_categories}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Circles show AGH and squares show HEEDB across the nine clinical categories and other statements only.\end{minipage}
 \end{figure}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{generated/other_statements.pdf}
-\caption{The 20 most frequently edited statements among edits confined to other statements only (outside the 69 predefined statements). Bars show the percentage of classified edits in other statements only that added or deleted each statement, split by model label (factual or preferential). A report pair may contribute to more than one statement.}\label{fig:s-other_statements}
-\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Stacked horizontal bars show AGH (A) and HEEDB (B) with classified edit counts and the percentage labelled factual.\end{minipage}
+\caption{The 20 most frequently edited statements in each dataset among edited reports confined to other statements only (none of the 69 predefined statements changed). Bars show the percentage of other-statement-only edited reports in which each statement was added or deleted, coloured by the report-level model label (factual or preferential). Columns give the number of edited pairs and percentage classified as factual. A report pair can contribute to multiple rows.}\label{fig:s-other_statements}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Stacked horizontal bars show AGH (A) and HEEDB (B) with edited pair counts and factual percentages.\end{minipage}
 \end{figure}
 
-\begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{generated/quarterly_edits.pdf}
-\caption{Quarterly edit rates among retained pairs with a usable date (at least five per quarter). Factual and preferential rates exclude edits without a valid model label.}\label{fig:s-quarterly_edits}
-\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Lines show any edit, factual edits and preferential edits by edit date in AGH and shifted acquisition date in HEEDB.\end{minipage}
-\end{figure}
-
-Supplementary Data S1 (\texttt{statement\_results.csv}) gives counts and percentages for all 69 statements. Edit rates use pairs mentioning the statement in either report. Positive predictive value uses pairs mentioning the statement in the automated report. Factual shares use changed pairs classified as factual or preferential. Empty cells indicate an undefined estimate. CI denotes a 95\% confidence interval. Cohort analyses used Python 3.11.14, NumPy 2.4.6, and SciPy 1.17.1.
+Supplementary Data S1 (\texttt{statement\_results.csv}) gives counts and percentages for all 69 predefined statements. Statement edit rates use pairs mentioning the statement in either report. Statement retention rates use automated reports mentioning the statement and measure how often the physician kept the statement unchanged. Factual percentages use changed pairs classified as factual or preferential. Empty cells indicate an undefined estimate. CI denotes a 95\% confidence interval. Cohort analyses used Python 3.11.14, NumPy 2.4.6, and SciPy 1.17.1.
