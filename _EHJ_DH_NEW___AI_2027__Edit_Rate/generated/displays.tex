@@ -1,63 +1,38 @@
 \clearpage
-\begin{table}[htbp]\centering
-\caption{Automated ECG reports and physician edits by archive.}\label{tab:cohort}
-\medskip
-\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}rr@{}}\toprule
+
+\begin{table}[htbp]\centering\small
+\caption{Report edits and model classifications by dataset.}\label{tab:cohort}
+\begin{tabular}{@{}lcc@{}}\toprule
 Report pairs & AGH & HEEDB \\
 \midrule
-\multicolumn{3}{@{}l}{\textit{Study population}} \\
-Report pairs assessed & 3,165,315 & 9,424,150 \\
+Pairs assessed & 3,165,315 & 9,424,150 \\
 Excluded & 324,540 & 55,703 \\
 Retained & 2,840,775 & 9,368,447 \\
-Patients with identifiers & 768,124 & 2,033,976 \\
+Linked patients & 768,124 & 2,033,976 \\
 ECGs per patient, median (IQR) & 2 (1--4) & 2 (1--4) \\
-\midrule
-\multicolumn{3}{@{}l}{\textit{Among all retained pairs}} \\
-Edited & 1,081,033 (38.1\%) & 3,724,288 (39.8\%) \\
-\quad 95\% CI for the edit rate & 38.0--38.1\% & 39.7--39.8\% \\
-\midrule
-\multicolumn{3}{@{}l}{\textit{Statements changed among edited pairs}} \\
-At least one listed statement & 445,390 (41.2\%) & 2,365,788 (63.5\%) \\
-Only unlisted statements & 635,643 (58.8\%) & 1,358,500 (36.5\%) \\
-\midrule
-\multicolumn{3}{@{}l}{\textit{Model labels among edited pairs}} \\
-Factual & 886,192 (82.0\%) & 3,368,095 (90.4\%) \\
-\quad 95\% CI for the factual percentage & 81.9--82.0\% & 90.4--90.5\% \\
-Preferential & 194,841 (18.0\%) & 356,192 (9.6\%) \\
-Uncertain & 0 (0.0\%) & 1 (<0.1\%) \\
-\bottomrule\end{tabular*}
-\par\medskip
-\begin{minipage}{\linewidth}\small
-Values are counts with percentages where shown. Patient summaries use pairs with identifiers. The model assigned one label to each edited pair. Factual indicates a change in clinical meaning, preferential indicates unchanged meaning and uncertain indicates insufficient information. Confidence intervals (CIs) use the Wilson method. IQR, interquartile range. AGH, Allegheny General Hospital. HEEDB, Harvard--Emory ECG Database. ECG, electrocardiogram.
-\end{minipage}
+Edited & 1,081,033 (38.1\%, 38.0--38.1) & 3,724,288 (39.8\%, 39.7--39.8) \\
+Without a valid label & 0 (0.0\%, 0.0--<0.1) & 0 (0.0\%, 0.0--<0.1) \\
+Classified & 1,081,033 (100.0\%, >99.9--100.0) & 3,724,288 (100.0\%, >99.9--100.0) \\
+Preferential & 194,841 (18.0\%, 18.0--18.1) & 356,192 (9.6\%, 9.5--9.6) \\
+Factual & 886,192 (82.0\%, 81.9--82.0) & 3,368,095 (90.4\%, 90.4--90.5) \\
+Uncertain & 0 (0.0\%, 0.0--<0.1) & 1 (<0.1\%, 0.0--<0.1) \\
+\bottomrule\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize Percentages include 95\% Wilson confidence intervals. The denominator is all retained pairs for edits, all edits for classification coverage and missing labels, and all classified edits for the three model labels. Patient counts and the median and interquartile range (IQR) of ECGs per patient include only retained pairs with a patient identifier.\end{minipage}
 \end{table}
 
 \clearpage
+
 \section*{Legends}
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{generated/quarterly_edits.pdf}
-\caption{Quarterly edit rates. Each line shows the percentage of all report pairs in a quarter with any edit, an edit the model labelled factual or an edit it labelled preferential. Panel A uses the report edit date at Allegheny General Hospital (AGH). Panel B uses the privacy-shifted acquisition date in the Harvard--Emory ECG Database (HEEDB).}\label{fig:quarterly_edits}
-\par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} Edit rates fluctuated at AGH, with a temporary rise in preferential edits from 2008 to 2015. In HEEDB, rates declined until about 2012 and then rose. The line for factual edits closely follows the overall rate in HEEDB.\end{minipage}
-\end{figure}
-
-\clearpage
-\begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{generated/statement_highlights.pdf}
-\caption{Edit and retention rates for the 15 listed statements with the most edits across both archives. Panel A shows additions and deletions as a percentage of pairs mentioning the statement in either report. Panel B shows the percentage of automated reports containing the statement in which the physician kept it. Statements are ordered by mean edit rate. Most 95\% Wilson confidence intervals are narrower than the markers.}\label{fig:statement_highlights}
-\par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} Circles represent AGH and squares represent HEEDB. Physicians usually removed undetermined rhythm and kept sinus bradycardia. In HEEDB, nonspecific ST abnormality had both a high edit rate and a high retention rate.\end{minipage}
-\end{figure}
-
-\clearpage
-\begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{generated/overall_edits.pdf}
-\caption{Percentage of edits the model labelled factual. The first three groups classify edits by additions and deletions. The last two group the same pairs by whether any of the 69 listed statements changed. The model judged the entire report pair. The 95\% Wilson confidence intervals (CIs) are narrower than the markers.}\label{fig:overall_edits}
-\par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} The model judged that meaning changed in almost all pairs with both additions and deletions. It assigned this label least often to deletions alone. Factual labels were more common when a listed statement changed in both archives.\end{minipage}
+\caption{Percentage of edited report pairs classified as factual by the large language model. Panel A stratifies all edited pairs by edit type (added only, deleted only, or added and deleted). Panel B stratifies the same edited pairs by statement group (predefined statement edited vs other statements only). The model evaluated each report pair as a whole. Most 95\% Wilson confidence intervals are narrower than the markers.}\label{fig:overall_edits}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Circles show AGH and squares show HEEDB across two panels: edit type and statement group.\end{minipage}
 \end{figure}
 
-\clearpage
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{generated/physician_agreement_by_edit.pdf}
-\caption{Agreement between the model and the physician majority. Panel A groups the 298 pairs with a majority decision by model label and archive. Panel B separates preferential labels by edit type in a post hoc analysis. All pairs involved a listed statement. Counts show matches divided by pairs with a majority decision. Horizontal lines show 95\% Wilson confidence intervals (CIs).}\label{fig:agreement}
-\par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} Physicians agreed with most factual labels in both archives. For preferential labels, agreement was lower for additions or deletions alone than for both together. It fell from 97\% to 46\% at AGH and from 84\% to 31\% in HEEDB.\end{minipage}
+\caption{Agreement between the large language model and the physician majority in the 300-pair validation sample (298 pairs with a majority decision; all involving an edited predefined statement). Panel A shows exact agreement by model label and dataset. Panel B stratifies preferential model labels by edit type (added and deleted vs added only or deleted only) in an exploratory post hoc analysis. Matches give exact model--majority agreements out of pairs with a majority decision. Horizontal lines show 95\% Wilson confidence intervals (CIs).}\label{fig:physician_agreement_by_edit}
+\par\smallskip\begin{minipage}{\linewidth}\small Alt text: Circles show AGH and squares show HEEDB across two panels: overall agreement by model label and preferential agreement by edit type.\end{minipage}
 \end{figure}

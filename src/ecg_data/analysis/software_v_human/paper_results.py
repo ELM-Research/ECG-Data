@@ -173,14 +173,14 @@ def statement_coverage(stats):
         edited = overall["edit_rate"]["k"]
         labels = {label: overall["llm_categories"][label]["k"] for label in CATEGORIES}
         outside = {label: other["llm_categories"][label]["k"] for label in CATEGORIES}
-        listed = {label: labels[label] - outside[label] for label in CATEGORIES}
+        predefined = {label: labels[label] - outside[label] for label in CATEGORIES}
         if (sum(labels.values()) != overall["classification_coverage"]["k"]
                 or sum(labels.values()) + overall["skip_rate"]["k"] != edited
                 or sum(outside.values()) != other["classified"]
                 or other["classified"] + other["skipped"] != other["edited"]):
             raise ValueError(f"{source}: edited, classified and skipped counts do not reconcile.")
         coverage[source] = {
-            "predefined": group(edited - other["edited"], edited, listed),
+            "predefined": group(edited - other["edited"], edited, predefined),
             "other_only": group(other["edited"], edited, outside),
         }
     return coverage
@@ -210,10 +210,10 @@ def plot_factual_edits(stats, output):
     ]
     plot_grouped_proportions(
         sections, output,
-        outcome="Classified as factual (%)",
-        counts="Edited reports",
+        outcome="Classified as factual",
+        counts="Edited pairs",
         count_format="{n:,}",
-        rate_heading="Rate",
+        rate_heading="Factual (%)",
         show_ci_text=False,
     )
 
@@ -269,19 +269,19 @@ def cohort_text(stats):
 
     text = [
         "Physicians edited " + " and ".join(edit) + r" (Table~\ref{tab:cohort}).",
-        "Among edited reports, the model classified " + " and ".join(factual) + " as factual.",
-        "Edits involved only statements outside the 69 predefined statements in " + " and ".join(outside)
-        + r". Figure~\ref{fig:overall_edits} shows the proportion of edited reports classified as factual "
+        "Among edited pairs, the model classified " + " and ".join(factual) + " as factual.",
+        "None of the 69 predefined statements changed (other statements only) in " + " and ".join(outside)
+        + r". Figure~\ref{fig:overall_edits} shows the percentage of edited pairs classified as factual "
         "by edit type and statement group.",
     ]
 
     figures = [_figure(
         "overall_edits",
-        "Percentage of edited reports classified as factual by the large language model. "
-        "Panel A stratifies edited reports by edit type (added only, deleted only, or added and deleted). "
-        "Panel B stratifies the same edited reports by whether any of the 69 predefined statements changed "
-        r"(predefined statement edited vs other statements only). Most 95\% Wilson confidence intervals are "
-        "narrower than the markers.",
+        "Percentage of edited report pairs classified as factual by the large language model. "
+        "Panel A stratifies all edited pairs by edit type (added only, deleted only, or added and deleted). "
+        "Panel B stratifies the same edited pairs by statement group "
+        r"(predefined statement edited vs other statements only). The model evaluated each report pair as a "
+        r"whole. Most 95\% Wilson confidence intervals are narrower than the markers.",
         "Circles show AGH and squares show HEEDB across two panels: edit type and statement group.",
     )]
     return "\n\n".join(text), table, figures
@@ -291,12 +291,12 @@ def supplementary_figures(stats, trends):
     references = [r"clinical category (Supplementary Figure~\ref{fig:s-clinical_categories})"]
     figures = [_figure(
         "clinical_categories",
-        "Edit rates and model factual classifications across the nine clinical categories and edits confined "
-        "to other statements only. Panel A shows the category edit rate among report pairs mentioning any "
-        "statement in the category (not applicable to other statements only, N/A*). Panel B shows the "
-        "percentage of edited reports in each category classified as factual at the report level. A report "
-        r"pair can contribute to multiple categories. Most 95\% Wilson confidence intervals are narrower than "
-        "the markers.",
+        "Category edit rates and large language model factual classifications across the nine clinical "
+        "categories and edits confined to other statements only. Panel A shows the category edit rate among "
+        "report pairs containing any statement in the category (not applicable to other statements only, "
+        "N/A*). Panel B shows the percentage of edited report pairs in each group classified as factual at "
+        r"the report level. A report pair can contribute to multiple clinical categories. Most 95\% Wilson "
+        "confidence intervals are narrower than the markers.",
         "Circles show AGH and squares show HEEDB across the nine clinical categories and other statements only.",
         label_prefix="fig:s-",
     )]
@@ -307,11 +307,12 @@ def supplementary_figures(stats, trends):
         references.append(r"other statements only (Supplementary Figure~\ref{fig:s-other_statements})")
         figures.append(_figure(
             "other_statements",
-            "The 20 most frequently edited statements in each dataset among edited reports confined to other "
+            "The 20 most frequently edited statements in each dataset among edited pairs confined to other "
             "statements only (none of the 69 predefined statements changed). Bars show the percentage of "
-            "other-statement-only edited reports in which each statement was added or deleted, coloured by "
-            "the report-level model label (factual or preferential). Columns give the number of edited pairs "
-            "and percentage classified as factual. A report pair can contribute to multiple rows.",
+            "other-statement-only edited pairs in which each statement was added or deleted, coloured by "
+            "the report-level model label (factual or preferential). Right-hand columns report the number of "
+            "edited pairs and percentage classified as factual. A report pair can contribute to multiple rows; "
+            "long statements are truncated.",
             "Stacked horizontal bars show AGH (A) and HEEDB (B) with edited pair counts and factual percentages.",
             label_prefix="fig:s-",
         ))
@@ -369,11 +370,12 @@ def supplement_text(stats, trends, reviews):
     versions = stats["metadata"]["software"]
     return (
         table + "\n\n" + r"Supplementary Data S1 (\texttt{statement\_results.csv}) gives counts and "
-        r"percentages for all 69 predefined statements. Statement edit rates use pairs mentioning the statement "
-        "in either report. Statement retention rates use automated reports mentioning the statement and measure "
-        "how often the physician kept the statement unchanged. Factual percentages use changed pairs classified "
-        r"as factual or preferential. Empty cells indicate an undefined estimate. CI denotes a 95\% confidence "
-        f"interval. Cohort analyses used Python {versions['python']}, NumPy {versions['numpy']}, and SciPy {versions['scipy']}."
+        r"percentages for all 69 predefined statements. Statement edit rates use report pairs containing the "
+        "statement in either report. Statement retention rates use automated reports containing the statement "
+        "and measure how often the physician kept the statement unchanged. Factual percentages use edited "
+        r"pairs classified as factual or preferential. Empty cells indicate an undefined estimate. CI denotes "
+        r"a 95\% confidence interval. Cohort analyses used Python "
+        f"{versions['python']}, NumPy {versions['numpy']}, and SciPy {versions['scipy']}."
     )
 
 
@@ -387,7 +389,7 @@ def write_statement_data(path, stats):
     with path.open("w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
         writer.writerow([
-            "Dataset", "Clinical category", "Statement", "Pairs mentioning statement",
+            "Dataset", "Clinical category", "Statement", "Report pairs containing statement",
             "Added", "Deleted", "Statement edit rate, n/N (%, 95% CI)",
             "Statement retention rate, n/N (%, 95% CI)",
             "Factual among factual or preferential edits, n/N (%, 95% CI)",
@@ -697,11 +699,12 @@ def write_displays(output, stats, trends, reviews):
                 figures.append(_figure(
                     "physician_agreement_by_edit",
                     "Agreement between the large language model and the physician majority in the 300-pair "
-                    "validation sample (298 pairs with a majority decision). Panel A shows exact agreement by "
-                    "model label and dataset. Panel B stratifies preferential model labels by edit type "
-                    "(added and deleted vs added only or deleted only) in an exploratory post hoc analysis. "
-                    r"All sampled pairs involved a predefined statement. Horizontal lines show 95\% Wilson "
-                    "confidence intervals (CI).",
+                    "validation sample (298 pairs with a majority decision; all involving an edited "
+                    "predefined statement). Panel A shows exact agreement by model label and dataset. "
+                    "Panel B stratifies preferential model labels by edit type (added and deleted vs added "
+                    "only or deleted only) in an exploratory post hoc analysis. Matches give exact "
+                    r"model--majority agreements out of pairs with a majority decision. Horizontal lines "
+                    r"show 95\% Wilson confidence intervals (CIs).",
                     "Circles show AGH and squares show HEEDB across two panels: overall agreement by model label "
                     "and preferential agreement by edit type.",
                 ))

@@ -18,7 +18,7 @@ Added and deleted & 2,761,753 (29.5\%) & \shortstack{44,982 (1.6\%) \\ 1.6--1.6}
 \begin{minipage}{\linewidth}\footnotesize Report-pair percentages use all retained pairs in each dataset. Model-label percentages use edited pairs within each edit type. The second line gives the 95\% Wilson confidence interval in per cent.\end{minipage}
 \end{table}
 
-In AGH, pairs were excluded for software empty only (2), physician empty only (200), ED note phrase (324,338). In HEEDB, pairs were excluded for software empty only (11,785), physician empty only (33,159), both reports empty (10,759).
+In AGH, pairs were excluded for automated report empty only (2), physician report empty only (200), ED note phrase (324,338). In HEEDB, pairs were excluded for automated report empty only (11,785), physician report empty only (33,159), both reports empty (10,759).
 
 \begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{Physician ratings by dataset and model label.}\label{tab:s-reviews}
@@ -78,14 +78,14 @@ We summarize edits by clinical category (Supplementary Figure~\ref{fig:s-clinica
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{generated/clinical_categories.pdf}
-\caption{Edit rates and model factual classifications across the nine clinical categories and edits confined to other statements only. Panel A shows the category edit rate among report pairs mentioning any statement in the category (not applicable to other statements only, N/A*). Panel B shows the percentage of edited reports in each category classified as factual at the report level. A report pair can contribute to multiple categories. Most 95\% Wilson confidence intervals are narrower than the markers.}\label{fig:s-clinical_categories}
+\caption{Category edit rates and large language model factual classifications across the nine clinical categories and edits confined to other statements only. Panel A shows the category edit rate among report pairs containing any statement in the category (not applicable to other statements only, N/A*). Panel B shows the percentage of edited report pairs in each group classified as factual at the report level. A report pair can contribute to multiple clinical categories. Most 95\% Wilson confidence intervals are narrower than the markers.}\label{fig:s-clinical_categories}
 \par\smallskip\begin{minipage}{\linewidth}\small Alt text: Circles show AGH and squares show HEEDB across the nine clinical categories and other statements only.\end{minipage}
 \end{figure}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{generated/other_statements.pdf}
-\caption{The 20 most frequently edited statements in each dataset among edited reports confined to other statements only (none of the 69 predefined statements changed). Bars show the percentage of other-statement-only edited reports in which each statement was added or deleted, coloured by the report-level model label (factual or preferential). Columns give the number of edited pairs and percentage classified as factual. A report pair can contribute to multiple rows.}\label{fig:s-other_statements}
+\caption{The 20 most frequently edited statements in each dataset among edited pairs confined to other statements only (none of the 69 predefined statements changed). Bars show the percentage of other-statement-only edited pairs in which each statement was added or deleted, coloured by the report-level model label (factual or preferential). Right-hand columns report the number of edited pairs and percentage classified as factual. A report pair can contribute to multiple rows; long statements are truncated.}\label{fig:s-other_statements}
 \par\smallskip\begin{minipage}{\linewidth}\small Alt text: Stacked horizontal bars show AGH (A) and HEEDB (B) with edited pair counts and factual percentages.\end{minipage}
 \end{figure}
 
-Supplementary Data S1 (\texttt{statement\_results.csv}) gives counts and percentages for all 69 predefined statements. Statement edit rates use pairs mentioning the statement in either report. Statement retention rates use automated reports mentioning the statement and measure how often the physician kept the statement unchanged. Factual percentages use changed pairs classified as factual or preferential. Empty cells indicate an undefined estimate. CI denotes a 95\% confidence interval. Cohort analyses used Python 3.11.14, NumPy 2.4.6, and SciPy 1.17.1.
+Supplementary Data S1 (\texttt{statement\_results.csv}) gives counts and percentages for all 69 predefined statements. Statement edit rates use report pairs containing the statement in either report. Statement retention rates use automated reports containing the statement and measure how often the physician kept the statement unchanged. Factual percentages use edited pairs classified as factual or preferential. Empty cells indicate an undefined estimate. CI denotes a 95\% confidence interval. Cohort analyses used Python 3.11.14, NumPy 2.4.6, and SciPy 1.17.1.

@@ -368,11 +368,11 @@ def plot_other_statements(rows, output, *, top_k=20, rank_by="total"):
                 loc="left", fontsize=11.0, fontweight="bold", pad=24,
             )
             if idx == len(datasets) - 1:
-                ax.set_xlabel("Share of other-statement-only edits (%)")
+                ax.set_xlabel("Edited (% of other-statement-only pairs)")
 
         handles = [
-            Patch(facecolor=CATEGORY_COLORS["factual"], label="Factual edit"),
-            Patch(facecolor=CATEGORY_COLORS["preferential"], label="Preferential edit"),
+            Patch(facecolor=CATEGORY_COLORS["factual"], label="Factual"),
+            Patch(facecolor=CATEGORY_COLORS["preferential"], label="Preferential"),
         ]
         fig.legend(handles=handles, loc="upper center",
                    bbox_to_anchor=(0.55, 1 - 0.18 / fig_height),

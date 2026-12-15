@@ -59,8 +59,8 @@ CHANGE_NAMES = {
 }
 EDIT_CHANGES = ("added_only", "deleted_only", "both")
 INPUT_NAMES = {
-    "software_empty": "Software empty only",
-    "physician_empty": "Physician empty only",
+    "software_empty": "Automated report empty only",
+    "physician_empty": "Physician report empty only",
     "both_empty": "Both reports empty",
     "missing": "Missing report",
     "invalid": "Malformed report",
@@ -570,12 +570,12 @@ def plot_figure_1_overall(stats_payload, output):
         ax_a.text(pos, 102.5, f"Edited: {format_pct(edited, total)}\n(n={total:,})",
                   ha="center", va="bottom", fontsize=8.5, color=MUTED)
 
-    ax_a.set(ylim=(0, 118), ylabel="Retained pairs (%)",
+    ax_a.set(ylim=(0, 118), ylabel="Retained report pairs (%)",
              xticks=positions, xticklabels=[SOURCE_NAMES[s] for s in sources],
              xlim=(-0.50, positions[-1] + 0.78))
     ax_a.set_yticks(range(0, 101, 20))
     ax_a.yaxis.set_major_formatter(PercentFormatter())
-    ax_a.set_title("A   Literal report edits", loc="left", fontsize=11.5, fontweight="bold", pad=10)
+    ax_a.set_title("A   Report edit types", loc="left", fontsize=11.5, fontweight="bold", pad=10)
     ax_a.legend(handles=[Patch(facecolor=c, label=lbl) for _, lbl, c in change_rows],
                 loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False,
                 fontsize=9.5, columnspacing=0.9, handlelength=1.1)
@@ -603,12 +603,12 @@ def plot_figure_1_overall(stats_payload, output):
         ax_b.text(pos, 102.5, f"n={total:,}" if total else "n=0",
                   ha="center", va="bottom", fontsize=8.5, color=MUTED)
 
-    ax_b.set(ylim=(0, 118), ylabel="Classified edits (%)",
+    ax_b.set(ylim=(0, 118), ylabel="Classified edited pairs (%)",
              xticks=positions, xticklabels=[SOURCE_NAMES[s] for s in sources],
              xlim=(-0.50, positions[-1] + 0.78))
     ax_b.set_yticks(range(0, 101, 20))
     ax_b.yaxis.set_major_formatter(PercentFormatter())
-    ax_b.set_title("B   LLM edit characterization", loc="left", fontsize=11.5, fontweight="bold", pad=10)
+    ax_b.set_title("B   Model labels", loc="left", fontsize=11.5, fontweight="bold", pad=10)
     ax_b.legend(handles=[Patch(facecolor=c, label=lbl) for _, lbl, c in cat_rows],
                 loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=3, frameon=False,
                 fontsize=9.5, columnspacing=0.9, handlelength=1.1)
@@ -656,7 +656,7 @@ def plot_figure_1_overall(stats_payload, output):
     else:
         ax_c.set_yticks(group_centers)
         ax_c.set_yticklabels([CHANGE_NAMES[c] for c in EDIT_CHANGES], fontsize=10)
-    ax_c.set_title("C   LLM category by literal edit type", loc="left", fontsize=11.5, fontweight="bold", pad=10)
+    ax_c.set_title("C   Model label by edit type", loc="left", fontsize=11.5, fontweight="bold", pad=10)
     clean_ax(ax_c, axis="x")
     ax_c.spines["left"].set_visible(False)
     ax_c.spines["bottom"].set_bounds(0, 100)
@@ -753,10 +753,10 @@ def plot_figure_2_temporal(overall_trends, output):
         series = overall_trends[source]
         for key, color, label, marker in specs:
             _plot_trend_series(ax, series["bins"], key, None, color=color, label=label, marker=marker)
-        timestamp = "edit date" if source == "agh" else "shifted acquisition date"
+        timestamp = "report edit date" if source == "agh" else "privacy-shifted acquisition date"
         ax.set_title(f"{chr(65 + idx)}   {SOURCE_NAMES[source]} ({timestamp})",
                      loc="left", fontsize=11.5, fontweight="bold", pad=8)
-        ax.set(ylim=(0, 100), yticks=(0, 25, 50, 75, 100), ylabel="ECG reports (%)")
+        ax.set(ylim=(0, 100), yticks=(0, 25, 50, 75, 100), ylabel="Edited (% of retained pairs)")
         ax.yaxis.set_major_formatter(PercentFormatter())
         clean_ax(ax)
         if any(row["used"] for row in series["bins"]):
@@ -790,8 +790,8 @@ def plot_figure_3_categories(clinical, output):
     fig, axes = plt.subplots(1, 2, figsize=(7.8, 5.4), sharey=True, layout="constrained")
     markers = {"agh": "o", "heedb_old": "s"}
     panels = (
-        ("A   Category edit rate", "Edited (% of mentioning reports)"),
-        ("B   Classified as factual", "Factual (% of edited reports)"),
+        ("A   Category edit rate", "Edited (% of report pairs\ncontaining any statement in category)"),
+        ("B   Classified as factual", "Factual (% of edited report pairs)"),
     )
     for panel, (ax, (title, xlabel)) in enumerate(zip(axes, panels)):
         for row in range(len(categories)):
@@ -854,8 +854,8 @@ def plot_figure_statements(terms_stats, output, *, top_n=15):
                              sharey=True, layout="constrained")
     markers = {"agh": "o", "heedb_old": "s"}
     panels = (
-        ("edit_rate", "A   Statement edit rate", "Edited (% of mentioning reports)"),
-        ("ppv", "B   Statement retention rate", "Retained (% of automated reports)"),
+        ("edit_rate", "A   Statement edit rate", "Edited (% of report pairs\ncontaining statement in either report)"),
+        ("ppv", "B   Statement retention rate", "Retained (% of automated reports\ncontaining statement)"),
     )
     for ax, (metric_key, title, xlabel) in zip(axes, panels):
         for row in range(len(ranked)):
@@ -1014,7 +1014,7 @@ def main_plots(results, output, *, also_pdf=True):
         partial(
             plot_distribution, results,
             [(key, CHANGE_NAMES[key], CHANGE_COLORS[key], "report_counts") for key in CHANGES],
-            "included_reports", title="Types of report edits",
+            "included_reports", title="Report edit types",
             output=output / "02_change_types.png",
             spacing=1.25 if len(results) > 1 else 1.0,
             also_pdf=also_pdf,
@@ -1022,7 +1022,7 @@ def main_plots(results, output, *, also_pdf=True):
         partial(
             plot_distribution, results,
             [(key, key.title(), CATEGORY_COLORS[key], "category_counts") for key in CATEGORIES],
-            "classified_reports", title="LLM edit categories",
+            "classified_reports", title="Model labels",
             output=output / "04_category_rates.png",
             also_pdf=also_pdf,
         ),
@@ -1054,7 +1054,7 @@ def plot_statements(groups, labels, statements, output, category=""):
     fig, axes = plt.subplots(len(statements), len(sources), figsize=(width, height), squeeze=False)
     fig.subplots_adjust(left=label_width / width, right=1 - 2.2 / width,
                         top=1 - 1.5 / height, bottom=0.45 / height, wspace=0.95, hspace=0.28)
-    title = category or ("Annotation categories and agreement" if comparisons else "LLM edit categories by statement")
+    title = category or ("Annotation labels and agreement" if comparisons else "Model labels by statement")
     fig.text(0.2 / width, 1 - 0.18 / height, title, fontsize=16, fontweight="bold", va="top")
     fig.legend(handles=[Patch(color=CATEGORY_COLORS[key], label=key.title()) for key in STATEMENT_CATEGORIES],
                loc="upper left", bbox_to_anchor=(0.15 / width, 1 - 0.58 / height), ncol=2, frameon=False)
@@ -1156,7 +1156,7 @@ def plot_term_metrics(results, statements, metric, output, category="", *, also_
                 ax.text(1.03, row, "N/A (0 / 0)", transform=ax.get_yaxis_transform(),
                         va="center", fontsize=8.8, color=MUTED)
             if column == 0:
-                ax.text(-0.04, row, fill(statement, 28), transform=ax.get_yaxis_transform(),
+                ax.text(-0.04, row, fill(format_statement_label(statement), 28), transform=ax.get_yaxis_transform(),
                         ha="right", va="center", fontsize=10.5)
     save_figure(fig, output, also_pdf=also_pdf)
 
@@ -1519,7 +1519,7 @@ def plot_time_trends(results, term, output, *, also_pdf=True):
         label = f"{SOURCE_NAMES[source]} (n={n:,}; {len(eligible)} qtrs) — {primary}{sens_note}"
         _plot_trend_series(ax, bins, "rate", fit, color=color, label=label)
 
-    title = "Physician edit rate over time" if term is None else f"{term} — edit rate over time"
+    title = "Overall edit rate over time" if term is None else f"{format_statement_label(term)} — statement edit rate over time"
     ax.set_title(fill(title, 65), loc="left", fontweight="bold", pad=10)
     ax.set(ylim=(0, 100), ylabel="Edit rate (%)", xlabel="Calendar quarter")
     ax.yaxis.set_major_formatter(PercentFormatter())
@@ -1572,7 +1572,7 @@ def plot_time_category(terms, category, output, *, also_pdf=True):
     for idx in range(n_terms, nrows * ncols):
         axes[idx // ncols, idx % ncols].axis("off")
 
-    title = f"{category or 'Selected statements'} — quarterly edit rates"
+    title = f"{category or 'Selected statements'} — quarterly statement edit rates"
     fig.suptitle(title, x=0.05, ha="left", fontweight="bold", fontsize=15, y=0.99)
     handles = [Line2D([0], [0], color=SOURCE_COLORS[s], linewidth=2, marker="o",
                       markersize=4, label=SOURCE_NAMES[s]) for s in sources]
