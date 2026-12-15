@@ -1,16 +1,16 @@
 %% european-heart-journal-digital-health-template
-%% Generic article template targeted at: European Heart Journal - Digital Health
-%% Compile with: pdflatex / xelatex / tectonic
+%% Original Article targeted at: European Heart Journal - Digital Health
+%% Compile with: pdflatex -> biber -> pdflatex -> pdflatex
 \documentclass[11pt,a4paper]{article}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[english]{babel}
+\usepackage{csquotes}
 \usepackage{lmodern}
 \usepackage[margin=1in]{geometry}
 \usepackage{microtype}
 \usepackage{titlesec}
-\usepackage{authblk}
 \usepackage{enumitem}
 \usepackage{booktabs}
 \usepackage{tabularx}
@@ -30,152 +30,282 @@
     isbn=false
 ]{biblatex}
 \addbibresource{references.bib}
+\DeclareDelimFormat{finalnamedelim}{\addcomma\space}
 \usepackage{hyperref}
 
 \hypersetup{colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black,citecolor=blue!55!black}
 \titleformat{\section}{\normalfont\large\bfseries}{\thesection.}{0.6em}{}
 \titleformat{\subsection}{\normalfont\bfseries}{\thesubsection}{0.6em}{}
 
-\title{\bfseries Large-Scale Analysis of Physician Edits to Automated ECG Reports Across 12.2 Million Tracings}
-\author[1]{William Han\thanks{Corresponding author. Email: wjhan@andrew.cmu.edu}}
-\author[2]{Chaojing Duan}
-\author[3]{Xiarepati Tieliwaerdi}
-\author[4]{Michael A. Rosenberg}
-\author[1]{Ding Zhao}
-\author[2]{Emerson Liu}
-\affil[1]{Mechanical Engineering, Carnegie Mellon University, Pittsburgh, USA}
-\affil[2]{Cardiovascular Institute, Allegheny General Hospital, Pittsburgh, USA}
-\affil[3]{UPMC Heart and Vascular Institute, UPMC, Pittsburgh, USA}
-\affil[4]{Division of Cardiology, University of Colorado Anschutz, Aurora, USA}
-\date{\textit{European Heart Journal - Digital Health}}
-
 \newcommand{\AGHRetained}{2,840,775}
 \newcommand{\HEEDBRetained}{9,368,447}
-\newcommand{\ReviewSelection}{Within each stratum, the sampler cycles through changed statements from the 69 predefined terms, prioritizing terms observed with both model labels. If those pools are exhausted, it draws from the remaining eligible pairs.}
 \InputIfFileExists{generated/counts.tex}{}{}
 
 \begin{document}
-\maketitle
-\thispagestyle{empty}
 
-\noindent\rule{\linewidth}{0.4pt}
+% --- Separate Title Page (upload separately on Editorial Manager) ---
+\pagenumbering{roman}
+\thispagestyle{empty}
+\begin{flushleft}
+\textbf{Article type:} Original Article\\
+\textbf{Target journal:} \textit{European Heart Journal -- Digital Health}
+\end{flushleft}
+
+\vspace{1.2em}
+\begin{center}
+{\LARGE\bfseries What Physicians Change in Automated ECG Reports:\\ A Study of 12.2 Million ECGs\par}
+\vspace{1.0em}
+{\large William Han\textsuperscript{1*}, Chaojing Duan\textsuperscript{2}, Xiarepati Tieliwaerdi\textsuperscript{3}, Michael A. Rosenberg\textsuperscript{4}, Ding Zhao\textsuperscript{1}, Emerson Liu\textsuperscript{2}\par}
+\vspace{0.8em}
+\begin{minipage}{0.92\linewidth}\small\centering
+\textsuperscript{1}Mechanical Engineering, Carnegie Mellon University, Pittsburgh, PA, USA\\
+\textsuperscript{2}Cardiovascular Institute, Allegheny General Hospital, Pittsburgh, PA, USA\\
+\textsuperscript{3}UPMC Heart and Vascular Institute, UPMC, Pittsburgh, PA, USA\\
+\textsuperscript{4}Division of Cardiology, University of Colorado Anschutz, Aurora, CO, USA
+\end{minipage}
+\end{center}
+
+\vspace{1.2em}
+\noindent\textbf{Running title:} Physician Edits to Automated ECG Reports
+
+\medskip
+\noindent\textbf{Word count:} 3,697 words (Introduction through Conclusion; excluding title page, abstract, declarations, tables, figure legends, and references; recheck in Word after completing placeholders).
+
+\medskip
+\noindent\textbf{*Corresponding author:}\\
+William Han\\
+Mechanical Engineering, Carnegie Mellon University, Pittsburgh, PA, USA\\
+{[Postal address; telephone]}\\
+Email: \href{mailto:wjhan@andrew.cmu.edu}{wjhan@andrew.cmu.edu}
+
+\medskip
+\noindent\textbf{Author ORCID iDs:}\\
+William Han: {[ORCID]}; Chaojing Duan: {[ORCID]}; Xiarepati Tieliwaerdi: {[ORCID]}; Michael A. Rosenberg: {[ORCID]}; Ding Zhao: {[ORCID]}; Emerson Liu: {[ORCID]}
+
+\medskip
+\noindent\textbf{Graphical abstract:} {[Prepare a 12.5~cm $\times$ 18.0~cm visual summary at $\ge$300~dpi using a sans-serif font such as Gill Sans, Arial, Helvetica, or Myriad Pro; recommended at initial submission, mandatory at revision.]}
+
+\clearpage
+\pagenumbering{arabic}
 
 \begin{abstract}
-\noindent\textbf{Aims} To characterize how often, how, and why physicians edit automated electrocardiogram (ECG) reports across two large archives, and test where a large language model (LLM) matches physicians on clinical versus wording changes.
+\noindent\textbf{Aims} Commercial automated electrocardiogram (ECG) interpretation programmes require routine physician review, yet raw edit rates cannot distinguish diagnostic revisions from wording changes. We examined physician edits across two large health-system datasets and evaluated whether a large language model (LLM) can separate changes in clinical meaning from stylistic rewordings.
 
-\noindent\textbf{Methods and Results} We compared GE Marquette 12SL automated reports with physician reports across 12,209,222 ECG pairs from Allegheny General Hospital (AGH; 2,840,775) and the Harvard--Emory ECG Database (HEEDB; 9,368,447). Physicians edited 38.1\% of AGH pairs (1,081,033) and 39.8\% of HEEDB pairs (3,724,288), mostly adding and deleting text together (53.4\%, 74.2\% of edits). Quarterly rates declined overall (\(-0.48\), \(-0.91\) percentage points/year) but unevenly. Across 69 predefined statements from Chiu et al., edit rates and text-based positive predictive value (PPV) spanned \textit{undetermined rhythm} (89.9\%, 82.9\%; PPV 10.3\%, 17.4\%) to \textit{sinus bradycardia} (3.0\%, 10.6\%; PPV 98.7\%, 94.8\%); 14 terms were absent in HEEDB. Yet 58.8\% of AGH edits and 36.5\% of HEEDB edits changed only other text---unmapped diagnoses, banners, summary tags, filter misses, and HEEDB parsing fragments. From text alone, Qwen3.8-27B estimated 82.0\% (AGH) and 90.4\% (HEEDB) of edits as factual rather than preferential (99.5\% for predefined terms vs 69.7\%, 74.6\% for other text). Across 300 predefined-statement edits reviewed by three blinded physicians (Fleiss' \(\kappa=0.58\)), model--majority agreement was 79.7\% (236/296; Cohen's \(\kappa=0.60\)): 91\% for factual and 93\% for paired preferential edits, versus 34\% for one-sided preferential edits.
+\noindent\textbf{Methods and results} We compared 12,209,222 paired automated and physician-verified ECG reports from Allegheny General Hospital (AGH; 2,840,775 pairs, 1997--2022) and the Harvard--Emory ECG Database (HEEDB; 9,368,447 pairs, 1980--2023), evaluating the 69 predefined ECG statements from Chiu et al. Physicians edited 38.1\% of reports at AGH (1,081,033) and 39.8\% in HEEDB (3,724,288). Physicians rarely retained \textit{undetermined rhythm} (10.3\% AGH, 17.4\% HEEDB) and frequently removed \textit{anterior infarct} (retention 70.2\%, 45.8\%), whereas \textit{sinus bradycardia} and \textit{atrial fibrillation} exceeded 91\% retention. However, 58.8\% of AGH edits and 36.5\% of HEEDB edits involved only non-predefined statements. Using Qwen3.8-27B on full report text, 82.0\% of AGH edits and 90.4\% of HEEDB edits were classified as \textit{factual} (meaning changed) rather than \textit{preferential} (wording or formatting only). Across 300 pairs reviewed by three blinded physicians (298 with a majority), model--majority agreement was 79.9\% (238/298; Cohen's \(\kappa = 0.60\), matching inter-physician Fleiss' \(\kappa = 0.59\)): 91\% for factual labels and 93\% for added-and-deleted preferential edits, versus 34\% for added-only or deleted-only preferential edits.
 
-\noindent\textbf{Conclusion} Physicians edited nearly two in five automated ECG reports, but similar overall rates hid major differences in clinical findings, banners, and parsing fragments. Auditing ECG software or training ECG AI requires inspecting non-predefined text, edit-type safeguards, and waveform verification.
+\noindent\textbf{Conclusion} Physicians edited nearly two in five automated ECG reports, predominantly with clinical meaning changes. An open-weight LLM reliably identified factual revisions and rewordings, offering a scalable complement to edit rates when paired with safeguards for one-sided edits.
 \end{abstract}
 
-\noindent\textbf{Keywords:}\ Electrocardiography, Automated ECG Interpretation, Physician Edits, Electronic Health Records, Large Language Models, Quality Audit.
+\noindent\textbf{Keywords:}\ 12-Lead electrocardiography $\bullet$ Automated ECG interpretation $\bullet$ Physician edits $\bullet$ Large language models
 
 \noindent\rule{\linewidth}{0.4pt}
 
 \section{Introduction}
-Roughly 300 million electrocardiograms (ECGs) are recorded worldwide each year.\supercite{zhu_2020_automatic} Hospitals rely on rule-based software such as GE Marquette 12SL or Philips DXL to draft preliminary reports that physicians review and finalize.\supercite{marquette12sl,philips2022doc} Clinicians revise these drafts frequently. In a preliminary single-hospital study of 3.17 million ECGs over three decades at Allegheny General Hospital (AGH), we found that clinicians edited roughly 36\% of filtered automated reports, with gradual long-term declines but persistent disagreement across additions, deletions, and combined changes.\supercite{han2026thirty} Recently, Chiu et al.\supercite{ouyang_factors} audited 159,630 single-centre ECGs using 69 predefined diagnostic statements in nine clinical categories and showed wide variation in edit rates across findings, complementing smaller physician-adjudicated evaluations.\supercite{kashou2021artificial,POON2005235}
+Roughly 300 million electrocardiograms (ECGs) are recorded worldwide each year.\supercite{zhu_2020_automatic} Hospitals rely on rule-based software such as GE Marquette\texttrademark{} 12SL and Philips DXL to generate preliminary reports that physicians review and edit as necessary.\supercite{marquette12sl,philips2022doc} Two recent independent studies by Han et al.\supercite{han2026thirty} and Chiu et al.\supercite{ouyang_factors} observed 36\% and 31.3\% edit rates across 3.17 million and 159,630 ECGs, respectively. Smaller-scale studies have also used physician edit rates to evaluate rule-based ECG interpretation systems.\supercite{kashou2021artificial,POON2005235}
 
-An overall edit rate, however, hides what actually changed. Exact text matching treats a missed arrhythmia, a reworded diagnosis, a deleted vendor banner, and a broken punctuation token as identical events. Fixed term lists support cross-study comparisons, but hospitals use different phrasing and store reports differently---some save free text, while others save diagnostic codes mapped back to words. Without examining edits outside fixed lists and separating clinical revisions from wording changes, raw edit counts can mistake local reporting style or text-parsing artifacts for software errors.
+However, understanding when and why physicians edit automated reports requires looking beyond the raw edit rate. A strict edit rate treats diagnostic revisions and wording adjustments alike; therefore, a softer semantic analysis is required to separate edits that change the clinical interpretation from edits that do not.
 
-Here, we expand our single-hospital trend analysis to 12.2 million ECG report pairs across two independent, multi-decade health-system archives: AGH and the Harvard--Emory ECG Database (HEEDB).\supercite{koscova2026harvard} First, we measure overall edit rates, structural edit types, and multi-decade quarterly trends. Second, using the 69 predefined statements and nine categories from Chiu et al.\supercite{ouyang_factors} as a standardized clinical benchmark, we calculate statement edit rates and text-based positive predictive value (PPV), then inspect all edits outside that list---revealing unmapped diagnoses, administrative text, filter misses, and code-to-text parsing fragments. Third, we apply a large language model (LLM) to report text alone to estimate how often edits change clinical meaning (\textit{factual} edits) versus wording or formatting (\textit{preferential} edits) across all 4.8 million edited pairs. Fourth, we audit the LLM against three blinded physicians on 300 predefined-statement edits to measure human consensus from text alone and identify where text-only classification succeeds or fails.
+Accordingly, we compared automated and physician-verified reports across 12.2 million ECGs from Allegheny General Hospital (AGH) and the Harvard--Emory ECG Database (HEEDB).\supercite{koscova2026harvard} We measured how often physicians edited reports, how edit rates evolved over time, and how edit patterns varied across the 69 predefined ECG statements from Chiu et al.\supercite{ouyang_factors} as well as statements outside that list. We then used a large language model (LLM) to classify how often edits changed clinical meaning and validated its classifications against independent review by three blinded physicians.
 
 \section{Methods}
-\subsection{Study Datasets}
-This retrospective, multicentre observational study examined ECG report pairs from two independent health-system archives: AGH and HEEDB.\supercite{koscova2026harvard} Both datasets pair acquisition-time automated reports from the GE Marquette\texttrademark{} 12SL algorithm\supercite{marquette12sl} with finalized physician reports.
+\subsection{Study datasets}
+We conducted a retrospective observational study of two independent multi-decade ECG datasets: AGH and HEEDB.\supercite{koscova2026harvard} Each report pair consisted of the automated preliminary report generated by the GE Marquette\texttrademark{} 12SL ECG analysis programme\supercite{marquette12sl} at acquisition and the corresponding physician-verified report for the same 12-lead ECG.
 
-AGH contains 3,165,315 text-based report pairs, with all but four acquisition dates in 1997--2022. HEEDB contains 9,424,150 report pairs spanning 1980--2023. Unlike AGH, HEEDB stores acquisition-time automated statements and physician statements as diagnostic codes mapped back to dictionary text and requires a matched reprocessed version-24 record upstream; only the acquisition-time automated reports enter our comparison.
+AGH comprised 3,165,315 paired ECG reports recorded between 1997 and 2022, stored directly as lists of diagnostic text statements. HEEDB comprised 9,424,150 paired ECG reports recorded between 1980 and 2023, stored as diagnostic statement codes that we mapped to text strings using the database dictionary.\supercite{koscova2026harvard}
 
-{[Specify ethics approval or exemption for each dataset, including the review body and reference number where applicable.]}
+{[Specify institutional review board or ethics committee approval or exemption for each dataset, reference numbers, compliance with the Declaration of Helsinki, and informed consent or waiver status.]}
 
-\subsection{Report Preprocessing and Exclusions}
-We define a \textit{report} as an ordered list of \textit{diagnostic statements}, each item representing one statement. Automated and physician reports underwent identical preprocessing.
+\subsection{Report preparation}
+We treated each entry in a report as a \textit{statement} and applied identical preprocessing rules to both reports in every pair before comparison. Preprocessing was designed to isolate diagnostic text from administrative boilerplate and serial ECG comparisons.
 
-We excluded pairs if either original report was missing or was not a list of strings, or if any original statement contained ``machine results only - see ed notes for md interpretation.'' (case-insensitive substring match, checked before cleanup). In those emergency department tracings, physicians documented interpretations separately in clinical notes, leaving the ECG report unedited aside from the disclaimer.
+First, we excluded pairs if either report was missing, was not stored as a list of text strings, or contained the phrase ``machine results only - see ed notes for md interpretation.'' (ignoring capitalisation), because physicians documented those interpretations outside the ECG report. Second, because physicians routinely update or remove comparison lines referring to earlier tracings, we searched for six serial-comparison phrases (such as ``no prior tracing''; Supplementary Section~S1.3) and removed the first matching statement along with all subsequent statements. Third, we removed physician sign-off lines containing ``confirmed by'', converted all text to lower case, dropped blank entries, and kept the first occurrence of each duplicate statement while preserving internal spaces and punctuation. Pairs in which either report became empty after cleaning were excluded. All cleaning rules were fixed prior to analysis.
 
-Each retained report was then cleaned in two steps:
-\begin{enumerate}[leftmargin=*, nosep]
-    \item \textit{Serial-comparison truncation.} We truncated each report at the first statement containing any of six phrases (case-insensitive substring match): ``when compared to the prior tracing of,'', ``when compared with ecg of'', ``no previous ecgs available'', ``no prior tracing for comparison'', ``no previous tracing for comparison'', or ``no prior tracing''. That statement and all later statements were removed.
-    \item \textit{Sign-off removal and normalization.} We dropped statements containing ``confirmed by'', lowercased remaining text, removed blank items, and collapsed duplicate statements while keeping internal spaces and punctuation intact.
-\end{enumerate}
+\subsection{Definition of edits and statement-level metrics}
+To avoid counting simple reordering of identical lines as a clinical disagreement, we defined a report pair as \textit{edited} if at least one statement appeared in only one of the two cleaned reports, and as \textit{unchanged} otherwise. The \textit{overall edit rate} was the percentage of retained report pairs that were edited, counting each edited pair once regardless of how many statements changed.
 
-Pairs with an empty automated or physician report after preprocessing were excluded, leaving \AGHRetained{} AGH pairs and \HEEDBRetained{} HEEDB pairs (12,209,222 total). Exact-match comparisons treated each report as a sorted set of unique statements so order did not count as an edit; LLM inputs kept first-occurrence order to preserve readability. Because fixed-phrase rules can miss differently worded disclaimers or comparison lines, we did not tune filters post hoc and instead inspected all surviving non-predefined statements directly.
-
-\subsection{Edit Rates, Edit Types, and Multi-Decade Trends}
-\label{subsec-edit-rate}
-A report pair was \textit{edited} if at least one preprocessed statement appeared in one report but not the other, regardless of order. The \textit{overall edit rate} is the percentage of retained pairs that were edited.
-
-Each edited pair fell into one of three mutually exclusive \textit{edit types} comparing the physician report against the automated report:
+We partitioned all edited pairs into three mutually exclusive \textit{edit types}:
 \begin{itemize}[leftmargin=*, nosep]
-    \item \textit{Added only:} at least one statement added and none deleted (e.g., adding ``left axis deviation'' to ``normal sinus rhythm'').
-    \item \textit{Deleted only:} at least one statement deleted and none added (e.g., removing ``left axis deviation'').
-    \item \textit{Added and deleted:} at least one statement added and at least one deleted (e.g., replacing ``normal sinus rhythm'' with ``atrial fibrillation'').
+    \item \textit{Added only:} the physician added one or more statements and deleted none.
+    \item \textit{Deleted only:} the physician deleted one or more statements and added none.
+    \item \textit{Added and deleted:} the physician added at least one statement and deleted at least one statement.
 \end{itemize}
-Unchanged pairs formed a fourth category. Because exact matching counts any reworded statement as deleting the old wording and adding the new wording, rewordings fall under \textit{added and deleted}.
+Because exact string matching compares full statements, rewording a statement appears as both a deletion of the original wording and an addition of the revised wording.
 
-We tracked quarterly overall, model-estimated factual, and model-estimated preferential edit rates, plus the factual share of classified edits, across calendar quarters with at least five eligible pairs, using report edit dates in AGH (excluding missing dates and dates on or after 1 January 2030) and privacy-shifted acquisition dates in HEEDB.\supercite{koscova2026harvard} Average linear slopes (percentage points per year) were estimated by volume-weighted least squares (WLS) with Newey--West heteroscedasticity- and autocorrelation-consistent (HAC) standard errors,\supercite{newey_west} alongside equal-weight ordinary least squares (OLS) and Durbin--Watson autocorrelation checks (Supplementary Section~S1.3).
-
-\subsection{Predefined Statements, Text-Based PPV, and Other Statements}
-\label{subsec:statements}
-To align with recent benchmarking in this journal, we evaluated the 69 predefined diagnostic statements in nine clinical categories from Chiu et al.\supercite{ouyang_factors} (Supplementary Table~S1).
-
-For each predefined statement, we examined all report pairs containing that exact statement in either report, classifying it as \textit{added} (physician report only), \textit{deleted} (automated report only), or \textit{retained} (both reports, regardless of other edits). The \textit{statement edit rate} is the percentage of mentioning pairs where the statement was added or deleted. The \textit{statement PPV} is the percentage of automated reports containing the exact statement that still contained it in the physician report (including unchanged pairs; undefined when never output by software). Statement PPV measures exact-match text retention---not diagnostic accuracy against ECG waveforms---and counts rewording as removal. For each clinical category, each pair was counted once: the category edit rate is the percentage of pairs mentioning any statement in that category with at least one statement in that category changed.
-
-Edited pairs where none of the 69 predefined statements changed were grouped as \textit{other statements only}. Within this group, we tallied the most frequently changed statements, dominant change direction (added vs deleted), sole-change counts, and LLM label shares---directly capturing unmapped diagnoses, administrative banners, summary tags, filter misses, and code-to-text parsing fragments.
-
-\subsection{Separating Factual and Preferential Edits with an LLM}
-To distinguish clinical changes from wording or formatting changes at scale, we submitted all 4,805,321 edited pairs to Qwen3.8-27B\footnote{\url{https://huggingface.co/Qwen/Qwen3.8-27B}} via SGLang (temperature 0, max 1,024 output tokens, up to three attempts). The model saw only the two ordered statement lists---no waveforms or clinical notes. Following our prompt (Supplementary Section~S1.1), the model read each report as a whole using the physician report as the comparison reference (termed ``gold standard'' in the prompt) and returned JSON with a 3--5 sentence explanation and one label:
+To enable direct comparison with the benchmark analysis of Chiu et al.,\supercite{ouyang_factors} we evaluated their 69 predefined ECG statements grouped into nine clinical categories (Supplementary Table~S1). For each \textit{predefined statement}, we counted whether it was present in both reports (\textit{retained}), present only in the physician report (\textit{added}), or present only in the automated report (\textit{deleted}). Because a statement can be edited either when the software misses it (additions) or when the software overcalls it (deletions), we calculated two complementary metrics:
 \begin{itemize}[leftmargin=*, nosep]
-    \item \textit{Preferential:} all differences change only wording, formatting, or non-clinical text, preserving clinical findings and meaning.
-    \item \textit{Factual:} at least one difference changes a clinical finding or its meaning.
-    \item \textit{Uncertain:} the report text alone does not contain enough information to decide.
+    \item \textit{Statement edit rate:} among all report pairs mentioning the statement in either report, the percentage in which the physician added or deleted it, \(\text{(added} + \text{deleted)} / \text{(retained} + \text{added} + \text{deleted)}\).
+    \item \textit{Statement retention rate:} among automated reports containing the statement, the percentage in which the physician kept it unchanged, \(\text{retained} / \text{(retained} + \text{deleted)}\). This metric equals 100\% minus the \textit{deleted report ratio} of Chiu et al.\supercite{ouyang_factors} (and corresponds to text-based positive predictive value using the physician report as reference), isolating how often physicians accepted an automated call.
 \end{itemize}
-Any single clearly factual change made the entire pair factual. These labels capture changes in text meaning rather than diagnostic accuracy, as physician reports can also contain errors. Label shares were calculated among classified edits (invalid outputs tracked separately) and are reported as \textit{model-estimated} proportions, stratified by edit type, clinical category, and statement group.
+We defined the \textit{category edit rate} analogously: among pairs mentioning any statement in a clinical category, the percentage in which the physician added or deleted at least one statement in that category (counting each pair once per category).
 
-\subsection{Physician Audit of Model Labels}
-To test whether the LLM matched clinical judgment on recognized diagnostic changes, three blinded physicians independently rated the same 300 edited pairs (75 per dataset and model label: factual or preferential), sampled without replacement. Motivated by Chiu et al.,\supercite{ouyang_factors} sampling targeted their 69 predefined statements. \ReviewSelection{} Because these pools were never exhausted, all 300 reviewed pairs changed at least one predefined statement.
+To quantify how much physician editing falls outside a fixed diagnostic vocabulary, we grouped all edited pairs in which none of the 69 predefined statements changed as \textit{other statements only} and tallied the most frequently added or deleted statements within this group.
 
-Reviewers viewed both reports in full with additions highlighted in green and deletions in orange, with model labels and explanations hidden (Supplementary Section~S1.2), applying the same pair-level definitions. We tracked missing ratings and three-way splits separately, reporting unanimous agreement and Fleiss' \(\kappa\)\supercite{fleiss} across fully rated pairs, exact agreement and Cohen's \(\kappa\) against the strict physician majority, Gwet's AC1 for both,\supercite{gwet} and 95\% percentile intervals from 2,000 stratified bootstrap resamples. To investigate cross-dataset differences in agreement, we performed an exploratory post hoc breakdown comparing \textit{paired edits} (added and deleted) against \textit{one-sided edits} (added only or deleted only). Because all reviewed pairs changed a predefined statement, we did not apply population reweighting across non-predefined edits.
+\subsection{Semantic classification with a large language model}
+Exact text comparison cannot distinguish a diagnostic revision from a wording or formatting adjustment. To evaluate clinical meaning across all 4.8 million edited reports, we used the open-weight LLM Qwen3.8-27B.\supercite{qwen38_27b} The model received both cleaned reports in their original statement order, without access to ECG waveforms or clinical notes, with the physician report designated as the reference statement (prompt in Supplementary Section~S1.1).
 
-\subsection{Statistical Analysis}
-We included all eligible pairs from both archives. Percentages are rounded to whole numbers when denominators are below 200 and to one decimal place otherwise, with 95\% Wilson score intervals. Cross-dataset edit-rate contrasts used Newcombe--Wilson differences\supercite{newcombe} and Katz rate ratios without case-mix adjustment. We assessed sensitivity to repeated ECGs per patient using cluster-robust intervals among linked pairs (Supplementary Section~S1.3). To test how edit composition drove the factual-share gap between datasets, we applied exploratory direct standardization assigning both datasets their mean mix of predefined versus other-only edits (52.4\% vs 47.6\%; Supplementary Section~S1.3). Trend tests were two-sided (\(\alpha = 0.05\)) and exploratory; statement, category, and post hoc review breakdowns are descriptive. Analyses used Python, NumPy, and SciPy (Supplementary Section~S2).
+The model evaluated the full report pair and assigned one of three mutually exclusive labels:
+\begin{itemize}[leftmargin=*, nosep]
+    \item \textit{Factual:} at least one difference altered a clinical finding or its interpretation.
+    \item \textit{Preferential:} only wording, formatting, or non-clinical text changed, while clinical meaning stayed the same.
+    \item \textit{Uncertain:} the report text alone was insufficient to determine whether clinical meaning changed.
+\end{itemize}
+By design, any single factual difference made the entire report pair factual, even when other changes in the same report were purely preferential. A factual label indicates a shift in clinical meaning between the two reports rather than waveform-verified diagnostic truth.
+
+Inference ran deterministically via SGLang at temperature~0 with a 1,024-token limit and up to three attempts per pair, requiring structured JSON output with the category label and a 3--5 sentence explanation.
+
+\subsection{Physician validation}
+To verify whether the LLM's semantic classifications aligned with clinical judgement, three physicians independently reviewed the same 300 edited pairs. We sampled 75 factual-labelled and 75 preferential-labelled pairs without replacement from each dataset (300 total), choosing 75 pairs per stratum to balance triple-physician review workload with precision (maximum 95\% confidence interval [CI] half-width of 11 percentage points per stratum). Within each stratum, we cycled across the 69 predefined statements in turn, prioritising statements observed with both model labels, and drew randomly from remaining eligible pairs as needed; consequently, all 300 sampled pairs involved a change to a predefined statement.
+
+Physicians viewed both cleaned reports in full, with additions highlighted in green and deletions in orange, and applied the same three label definitions while blinded to the model's labels and explanations (Supplementary Section~S1.2). A \textit{physician majority} was defined as agreement between at least two of the three reviewers.
+
+\subsection{Statistical analysis}
+All retained report pairs were included in descriptive cohort analyses. Following \textit{European Heart Journal} reporting guidance, percentages are presented to one decimal place for denominators of 200 or more and to the nearest integer for smaller denominators. We calculated 95\% Wilson score CIs for proportions because they remain well calibrated across extreme rates and smaller validation subgroups.
+
+To examine long-term patterns, we computed quarterly rates of all edits, factual edits, and preferential edits among retained pairs for calendar quarters containing at least five pairs (excluding sparse edge quarters). Quarterly series used report edit dates at AGH (excluding missing dates and dates on or after 1 January 2030) and privacy-shifted acquisition dates in HEEDB.\supercite{koscova2026harvard} Because both trajectories varied non-linearly over several decades, we summarized temporal patterns descriptively rather than imposing a single linear slope.
+
+Because AGH and HEEDB differed in how often edits were confined to other statements only, we assessed how much of the raw difference in factual percentages reflected statement mix by directly weighting both datasets to their equal-weight average composition (52.4\% predefined statement edited and 47.6\% other statements only; Supplementary Section~S1.4).
+
+In the 300-pair validation sample, we quantified inter-physician reliability using unanimous agreement and Fleiss' \(\kappa\)\supercite{fleiss} to establish a human benchmark, and evaluated LLM performance against the physician majority using exact agreement (95\% Wilson CI) and Cohen's \(\kappa\). Percentile 95\% CIs for \(\kappa\) were obtained from 2,000 bootstrap resamples stratified by dataset and model label. Because uncertain ratings were rare, we also report Gwet's first-order agreement coefficient (AC1)\supercite{gwet} in the online supplement as a prevalence-resistant complement to \(\kappa\). Prompted by a marked difference in preferential-label agreement between datasets, we performed an exploratory post hoc analysis comparing model--majority agreement between added-and-deleted edits and single-sided (added-only or deleted-only) edits. Analyses were conducted in Python~3.11.14 using NumPy~2.4.6 and SciPy~1.17.1.
 
 \section{Results}
-\InputIfFileExists{generated/results.tex}{}{}
+\subsection{Overall edit rates and temporal patterns}
+After exclusions (Supplementary Section~S2), 12,209,222 paired ECG reports were retained: \AGHRetained{} at AGH (768,124 unique patients) and \HEEDBRetained{} in HEEDB (2,033,976 unique patients), with a median of 2 ECGs per patient (interquartile range 1--4) in both datasets (Table~\ref{tab:cohort}). Physicians edited 4,805,321 reports overall (39.4\%): 38.1\% at AGH (1,081,033; 95\% CI 38.0--38.1\%) and 39.8\% in HEEDB (3,724,288; 95\% CI 39.7--39.8\%). Most edited reports involved both additions and deletions, accounting for 53.4\% of edits at AGH (577,133) and 74.2\% in HEEDB (2,761,753), while added-only and deleted-only edits made up the remainder (Supplementary Table~S2).
+
+Quarterly edit rates declined substantially compared with earlier decades in both datasets, but followed uneven trajectories (Figure~\ref{fig:quarterly_edits}). In HEEDB, the overall edit rate fell from over 90\% in the early 1980s to roughly 22\% around 2012, before rising above 40\% by 2020 and tapering toward 30\% in 2023. At AGH, overall edit rates hovered near 35--45\% through the mid-2000s, rose temporarily between 2008 and 2015 as preferential edits surged, and then declined toward 20\% by 2022 while factual edits decreased more steadily.
+
+Together, these findings show that physicians continue to revise nearly two in five automated ECG reports across decades and institutions, and that apparent fluctuations in raw edit rates over time can reflect shifts in non-clinical formatting practices rather than changes in diagnostic accuracy alone.
+
+\subsection{Statement-level and clinical-category edit patterns}
+Physician editing varied widely across the 69 predefined ECG statements (Figure~\ref{fig:statement_highlights} and Supplementary Data~S1). Physicians rarely accepted nonspecific calls such as \textit{undetermined rhythm}, retaining it in only 10.3\% of automated reports at AGH and 17.4\% in HEEDB (statement edit rates 89.9\% and 82.9\%). Infarct statements were also frequently deleted, including \textit{anterior infarct} (retention 70.2\% at AGH and 45.8\% in HEEDB; deleted in 48,847 and 137,086 reports, respectively) and \textit{septal infarct} (retention 84.3\% and 65.9\%). Conversely, well-defined rhythm and conduction findings were consistently trusted: physicians retained \textit{sinus bradycardia} (98.7\% and 94.8\%), \textit{right bundle branch block} (95.0\% and 95.0\%), \textit{sinus tachycardia} (93.8\% and 93.2\%), and \textit{atrial fibrillation} (91.1\% and 93.3\%) in more than 91\% of automated reports in both datasets.
+
+Comparing edit rates alongside retention rates separated automated over-calling from under-calling. In HEEDB, \textit{nonspecific ST abnormality} had the highest edit volume among all predefined statements and a high edit rate (74.1\%), yet physicians retained it in 79.7\% of automated reports that included it because physician additions outnumbered deletions more than tenfold (835,668 additions vs 81,442 deletions). At the clinical-category level, edit rates ranged from 10.5\% (\textit{Sinus rhythm}) to 57.7\% (\textit{Specific disease patterns}) at AGH, and from 16.6\% (\textit{Abnormal rhythms}) to 48.2\% (\textit{ECG measurements / patterns}) in HEEDB (Supplementary Figure~S1A).
+
+Crucially, none of the 69 predefined statements changed in 58.8\% of edited reports at AGH (635,643) and 36.5\% in HEEDB (1,358,500) (Table~\ref{tab:cohort}). These other-statement-only edits combined clinically relevant phrases phrased outside the fixed list---for example, \textit{prolonged QT interval} never matched verbatim in HEEDB, yet physicians added or deleted \textit{prolonged QT} in 46,226 HEEDB pairs and 26,045 AGH pairs, alongside frequent edits to \textit{nonspecific T wave abnormality}---with non-clinical headings, summary tags, and punctuation tokens (Supplementary Figure~S2). At AGH, removing the header ``\texttt{*** age and gender specific ecg analysis ***}'' was the sole edit in 96,093 reports; in HEEDB, standalone full stops were added or deleted in 434,674 other-statement-only pairs.
+
+Pairing edit rates with retention rates therefore distinguishes findings that automated software overcalls from those it misses, while the large share of edits outside the 69 predefined statements demonstrates that fixed keyword lists miss substantial clinical and formatting activity.
+
+\subsection{Semantic classification of edits by the large language model}
+Qwen3.8-27B classified 100\% of the 4,805,321 edited pairs, assigning only one \textit{uncertain} label across both datasets (Table~\ref{tab:cohort}). The model classified 82.0\% of edited reports at AGH (886,192; 95\% CI 81.9--82.0\%) and 90.4\% in HEEDB (3,368,095; 95\% CI 90.4--90.5\%) as \textit{factual}, corresponding to 31.2\% and 36.0\% of all retained ECGs, respectively. Preferential edits accounted for 18.0\% of edits at AGH (194,841; 6.9\% of all ECGs) and 9.6\% in HEEDB (356,192; 3.8\% of all ECGs).
+
+Factual classification rates differed sharply by edit type and statement group (Figure~\ref{fig:overall_edits} and Supplementary Table~S2). By edit type (Figure~\ref{fig:overall_edits}A), the model classified almost all added-and-deleted edits as factual (99.0\% at AGH and 98.4\% in HEEDB), followed by added-only edits (77.6\% and 81.4\%), and lowest for deleted-only edits (43.3\% and 58.9\%), where physicians often stripped boilerplate headers or non-clinical text. By statement group (Figure~\ref{fig:overall_edits}B), edits involving any predefined statement were classified as factual in 99.5\% of pairs in both datasets (and in more than 95\% across every individual clinical category; Supplementary Figure~S1B). When only other statements changed, factual percentages dropped to 69.7\% at AGH and 74.6\% in HEEDB, with deletion of the age-and-gender header alone accounting for 49.3\% (96,079/194,841) of all AGH preferential labels. Applying the same statement-group mix to both datasets narrowed the apparent between-dataset gap in factual edits from 8.5 to 2.4 percentage points (85.3\% at AGH vs 87.7\% in HEEDB).
+
+These results indicate that more than four in five physician edits represent genuine changes in clinical meaning rather than stylistic preference, and that differences in preferential editing across hospitals largely reflect local report boilerplate rather than divergent clinical practice.
+
+\subsection{Physician validation of model classifications}
+All 300 sampled pairs (150 per dataset, each involving a predefined statement) were independently rated by all three blinded physicians. Physicians agreed unanimously on 206 pairs (68.7\%, 95\% CI 63.2--73.7\%; Fleiss' \(\kappa = 0.59\), 95\% CI 0.52--0.65) and reached a majority decision on 298 pairs, with two HEEDB pairs split three ways (Supplementary Tables~S3 and S4).
+
+Against the physician majority, the LLM achieved 79.9\% exact agreement overall (238/298, 95\% CI 74.9--84.0\%; Cohen's \(\kappa = 0.60\), 95\% CI 0.52--0.68), matching inter-physician reliability (Supplementary Table~S4). Agreement was consistently high for factual-labelled edits in both datasets: 91\% overall (136/149, 95\% CI 86--95\%), comprising 87\% (65/75) at AGH and 96\% (71/74) in HEEDB (Figure~\ref{fig:physician_agreement_by_edit}A). By contrast, agreement for preferential-labelled edits was 68\% overall (102/149, 95\% CI 61--75\%), diverging sharply between AGH (88\%, 66/75) and HEEDB (49\%, 36/74).
+
+The exploratory post hoc breakdown by edit type explained this divergence (Figure~\ref{fig:physician_agreement_by_edit}B and Supplementary Table~S5). Among preferential-labelled pairs, the LLM agreed with the physician majority in 93\% of added-and-deleted edits (81/87, 95\% CI 86--97\%: 97\% [60/62] at AGH and 84\% [21/25] in HEEDB), where original and replacement phrases appeared side by side. Conversely, agreement dropped to 34\% for added-only or deleted-only edits (21/62, 95\% CI 23--46\%: 46\% [6/13] at AGH and 31\% [15/49] in HEEDB). Because single-sided edits constituted 66\% (49/74) of the HEEDB preferential validation sample versus 17\% (13/75) at AGH, overall HEEDB agreement was lower.
+
+An open-weight LLM therefore matches physician consensus when identifying factual changes and phrasing replacements, but frequently misclassifies standalone additions or deletions as preferential---pinpointing a clear, easily detectable boundary where human or rule-based verification is required.
 
 \section{Discussion}
-Across 12.2 million ECGs from two independent archives, physicians edited nearly two in five automated reports (38.1\% in AGH; 39.8\% in HEEDB), confirming and extending our single-hospital 30-year study\supercite{han2026thirty} and the single-centre term audit by Chiu et al.\supercite{ouyang_factors} Yet similar headline edit rates concealed sharp differences in what changed and why. Raw text comparisons combine diagnostic revisions with administrative banners, summary tags, local wording habits, and text-parsing artifacts.
+This study provides a large-scale, multi-decade assessment of how physicians modify automated ECG interpretations in routine clinical practice across more than 12.2 million recordings. Extending the single-centre benchmark of Chiu et al.,\supercite{ouyang_factors} who observed a 31.3\% modification rate across 159,630 ECGs (2011--2023), we found that physicians edited 38.1\% of automated reports at AGH and 39.8\% in HEEDB. Together with our earlier AGH conference report,\supercite{han2026thirty} these consistent rates across distinct health systems confirm that substantial manual physician revision remains an integral part of ECG clinical workflows. Over multi-decade spans, overall edit rates declined substantially from historical highs---consistent with iterative improvements in commercial ECG algorithms---yet neither dataset followed a simple monotonic decline. Separating factual from preferential edits clarifies why: at AGH, a multi-year rise in overall edits between 2008 and 2015 was driven largely by preferential edits rather than worsening diagnostic agreement, underscoring why raw edit rates alone can misrepresent clinical performance.
 
-Within the 69 predefined statements from Chiu et al., physicians repeatedly replaced vague or over-called findings---most notably \textit{undetermined rhythm} (edited in over 80\% of mentioning pairs; PPV 10.3\% and 17.4\%), \textit{anterior infarct}, \textit{early repolarization}, and \textit{nonspecific st abnormality} (917,110 HEEDB pairs)---while keeping clear rhythm calls such as \textit{sinus bradycardia} and \textit{atrial fibrillation} verbatim over 91\% of the time. Multi-decade trajectories showed average declines, but neither archive fell smoothly: AGH rose during 2008--2015 due to a temporary surge in preferential edits while factual edits declined, and HEEDB rebounded after 2012. A single overall edit rate or linear slope therefore misses major shifts in both reporting habits and clinical disagreement.
+Our statement-level results reinforce and refine the clinical patterns identified by Chiu et al.\supercite{ouyang_factors} Across both health systems, commercial rule-based software performed reliably on well-defined rhythm and conduction criteria such as \textit{sinus bradycardia}, \textit{sinus tachycardia}, \textit{right bundle branch block}, and \textit{atrial fibrillation}, all retained in over 91\% of automated reports. In contrast, physicians routinely removed vague, nonspecific statements such as \textit{undetermined rhythm} (deleted in over 82\% of appearances in both datasets) and frequently deleted infarct calls such as \textit{anterior infarct} and \textit{septal infarct}, consistent with known tendencies of threshold-based algorithms to overcall ischaemic patterns. Equally important, reporting both statement edit rate and retention rate reveals automated under-detection that deletion rates alone miss: in HEEDB, \textit{nonspecific ST abnormality} had a 74.1\% edit rate despite 79.7\% retention because physicians added it over ten times more often than they deleted it. Furthermore, inspecting statements outside the 69 predefined terms exposed important cross-institutional phrasing gaps: \textit{prolonged QT interval} never matched verbatim in HEEDB, yet physicians edited \textit{prolonged QT} in more than 46,000 non-predefined pairs. Relying strictly on a fixed phrase dictionary therefore undercounts meaningful clinical revisions while remaining vulnerable to local formatting differences.
 
-Equally important is what fixed term lists miss. Relying on 69 exact statements excluded 58.8\% of AGH edits and 36.5\% of HEEDB edits. That unmapped group exposed two major hazards for large-scale ECG audits. First, exact matching misses common clinical diagnoses absent from the list or worded slightly differently---such as \textit{nonspecific t wave abnormality}, \textit{prolonged qt}, and \textit{incomplete right bundle branch block}---while 14 of the 69 Chiu terms never appeared verbatim in HEEDB (e.g., zero mentions of \textit{prolonged qt interval} alongside 46,226 changes to \textit{prolonged qt}). Zero exact matches therefore reflect local vocabulary, not absence of disease. Second, non-predefined edits contained extensive non-clinical and parsing noise: deleting one automated banner (\textit{*** age and gender specific ecg analysis ***}) supplied half of AGH's other-only preferential labels; omnibus tags (\textit{abnormal ecg}, \textit{normal ecg}) changed hundreds of thousands of times; HEEDB's code-to-text mapping introduced isolated punctuation and single letters (``.'', ``d'', ``m'') plus split comparison clauses; and minor wording changes slipped past fixed cleanup rules (such as AGH's exclamation-mark emergency department note). Multi-archive audits must therefore examine non-predefined text alongside standard term lists, or export quirks and filter misses will masquerade as diagnostic errors.
+Adding LLM-based semantic classification directly addresses this limitation of strict string matching at scale. Across 4.8 million edited reports, Qwen3.8-27B estimated that 82.0\% of edits at AGH and 90.4\% in HEEDB changed clinical meaning, indicating that physician modifications overwhelmingly reflect substantive diagnostic reassessment rather than stylistic preference. Moreover, semantic classification resolved an apparent institutional discrepancy: although raw preferential edits were nearly twice as common at AGH as in HEEDB (18.0\% vs 9.6\%), nearly half of AGH preferential labels stemmed from deleting a single administrative header, and weighting both datasets to the same statement-group mix narrowed the factual-rate gap from 8.5 to 2.4 percentage points.
 
-Applying Qwen3.8-27B to report text alone separated much of this noise across 4.8 million edits and explained why AGH had a lower overall factual share than HEEDB (82.0\% vs 90.4\%). Predefined-statement edits were 99.5\% factual in both datasets, whereas other-only edits were 69.7\% and 74.6\% factual; standardizing both archives to the same two-group edit mix narrowed the 8.5 percentage-point gap to 2.4 percentage points. Deleted-only edits carried the highest preferential shares precisely because routine banner and summary removals are one-sided deletions.
+Blinded triple-physician validation demonstrated both the capability and a well-defined failure mode of LLM semantic auditing. Even among practising physicians reading report text alone, unanimous agreement was 68.7\% (Fleiss' \(\kappa = 0.59\)), reflecting real clinical nuance in borderline wording edits. Against the physician majority, Qwen3.8-27B achieved comparable agreement (\(\kappa = 0.60\); 79.9\% exact agreement) and performed strongly whenever clinical meaning changed (91\% agreement on factual labels) or whenever replacement wording could be compared directly against deleted text (93\% agreement on added-and-deleted preferential edits, such as shortening \textit{prolonged QT interval} to \textit{prolonged QT}). Agreement deteriorated specifically when the model labelled a single-sided addition or deletion as preferential (34\%): in several such cases, the model labelled an added finding such as \textit{premature ventricular complexes} as preferential even when its own rationale noted a new clinical diagnosis. Because edit type is known trivially before inference, this error mode is straightforward to mitigate: flagging the 62 added-only or deleted-only preferential pairs in the validation cohort would have captured 41 of the 45 factual edits missed by the model.
 
-Our blinded three-physician audit then defined both the ceiling of human consensus from text alone and where text-only LLM classification breaks down. Physicians agreed unanimously on 68.5\% of pairs (Fleiss' \(\kappa = 0.58\)), with lower reliability on fragmented HEEDB text (\(\kappa = 0.48\)) than on AGH text (\(\kappa = 0.65\)). Against the physician majority, the LLM matched human reliability overall (79.7\%; Cohen's \(\kappa = 0.60\)), performing strongly on factual labels (91\%) and on paired additions-and-deletions labelled preferential (93\%), where competing phrasings sit side by side. Agreement collapsed to 34\% when the model called one-sided additions or deletions preferential, accounting for 41 of 45 factual misses and driving HEEDB's 49\% preferential agreement because one-sided edits formed 66\% of HEEDB's preferential review sample versus 18\% in AGH. A simple structural rule---flagging or blocking preferential labels on one-sided changes of clinical statements---catches nearly all of these errors without retraining.
+These findings carry practical implications for both clinical quality auditing and the development of artificial intelligence (AI) ECG models. Emerging deep learning ECG systems aim to move beyond static rule-based criteria and reduce physician revision burden.\supercite{kashou2021artificial} First, statements with high edit rates and low retention---such as \textit{undetermined rhythm} and automated infarct calls---highlight concrete diagnostic weak points where automated ECG software and targeted waveform audits can have the greatest impact. Second, as researchers increasingly leverage large clinical ECG datasets to train or evaluate AI interpretation models, raw physician edits should not be treated naively as uniform diagnostic errors: semantic filtering separates true diagnostic corrections from institutional banners and formatting noise, while simple edit-type safeguards prevent one-sided clinical additions or deletions from being misclassified as stylistic edits.
 
-For ECG software auditing and ECG AI development, archived automated-to-physician report pairs provide millions of real-world revisions, but raw edits are not clean training labels. Verified factual edits can flag recurring software weaknesses (such as \textit{undetermined rhythm} or \textit{anterior infarct}) for targeted review, while verified preferential edits capture local reporting style without altering diagnoses. Before using archived edits in training pipelines or quality dashboards, three safeguards are needed: waveform review of changed findings (as physician reports can also err), separation of mixed clinical-and-stylistic edits, and edit-type guardrails on one-sided changes labelled preferential.
-
-Four limitations apply. First, all 300 reviewed pairs changed a predefined statement from Chiu et al., whereas 97.5\% (537,153/551,033) of model-labelled preferential edits fell in \textit{other statements only}. Review metrics therefore validate predefined clinical statements rather than population-wide calibration, and cohort-wide factual and preferential shares remain model-derived estimates (though concrete sole-change counts, such as 96,093 AGH pairs deleting only the age-and-gender banner, directly illustrate why other-only deletions carry high preferential volume). Second, neither physicians nor the LLM saw waveforms or patient notes; text-based PPV and factual labels measure changes in report text, not diagnostic accuracy, and any single clinical change marks the whole pair factual. Third, exact matching and fixed phrase filters are sensitive to local wording, HEEDB code reconstruction (and its upstream version-24 matching requirement), and filter misses such as AGH's exclamation-mark note; we preserved transparent rules and reported surviving phrases directly rather than tuning rules post hoc. Fourth, we tested one LLM and prompt, and both the post hoc edit-type split and quarterly trends were exploratory; strong autocorrelation over decades prevents isolating software upgrades from case-mix or local reporting shifts.
+\subsection{Limitations}
+This study has three main limitations. First, neither the LLM nor the reviewing physicians had access to ECG waveforms or clinical notes; consequently, our semantic labels capture whether report text changed in clinical meaning, not whether the automated or physician report was diagnostically correct, and unchanged reports can still contain errors. Second, all 300 physician-validated pairs involved a predefined statement, so validation agreement does not directly measure model performance within other-statement-only edits, and we evaluated a single open-weight LLM with one prompt. Third, differences in how the two health systems stored reports (free text at AGH vs code-mapped text in HEEDB) influenced non-predefined text, and we lacked physician identifiers, off-hours indicators, software version logs, and patient clinical covariates examined by Chiu et al.,\supercite{ouyang_factors} precluding adjustment for case mix or physician-level practice patterns.
 
 \section{Conclusion}
-Across 12.2 million ECGs from two health systems, physicians edited nearly two in five automated reports, yet similar overall edit rates hid large differences in clinical findings, local phrasing, banners, and parsing fragments. Fixed term lists missed 36.5\% to 58.8\% of edited reports, while an LLM helped separate clinical changes from wording noise at scale---matching physician consensus for factual edits and paired rewordings, but failing on one-sided changes labelled preferential. Using archived ECG edits to audit software or guide ECG AI requires inspecting non-predefined text, accounting for parsing artifacts, enforcing edit-type safeguards, and grounding diagnoses in ECG waveforms.
+Across 12.2 million real-world ECGs from two independent health systems, physicians edited nearly two in five automated reports, with more than four in five edits representing genuine changes in clinical meaning rather than wording preference. Statement-level patterns highlighted persistent rule-based weaknesses in nonspecific rhythm and infarct calls alongside substantial editing outside fixed keyword lists. An open-weight LLM closely matched physician consensus on factual revisions and phrasing replacements, while exhibiting a clear, easily filterable weakness on one-sided additions or deletions labelled preferential. Combining exact edit tracking with validated semantic classification provides a scalable framework for auditing automated ECG software and curating cleaner clinical supervision for next-generation AI ECG models.
+
+\section*{Supplementary material}
+Supplementary material is available at \textit{European Heart Journal -- Digital Health} online and includes Supplementary Methods, Supplementary Tables~S1--S5, Supplementary Figures~S1--S2, and Supplementary Data~S1 (\texttt{statement\_results.csv}).
+
+\section*{Lead author biography}
+{[Provide a biography of the lead author (maximum 100 words; excluded from main text word count) and upload a separate portrait photograph (5:6 aspect ratio, JPEG format, 72~dpi) via Editorial Manager.]}
+
+\section*{Author contributions}
+{[Confirm CRediT contributor roles for all authors (W.H., C.D., X.T., M.A.R., D.Z., E.L.), e.g., Conceptualization, Methodology, Software, Validation, Formal analysis, Data curation, Investigation, Writing---original draft, Writing---review \& editing, Visualization, Supervision.]}
+
+\section*{Ethical approval and consent}
+{[Specify institutional review board or ethics committee approval or exemption, Declaration of Helsinki compliance, and informed consent or waiver for each dataset.]}
 
 \section*{Data availability}
-{[Specify access conditions for AGH and HEEDB datasets and code repository availability.]}
-
-\section*{Consent}
-{[Specify the applicable consent or waiver for each dataset.]}
+{[Specify access conditions for the AGH dataset (e.g., institutional data-use restrictions), public/controlled access details for HEEDB, and the code repository URL.]}
 
 \section*{Funding}
-{[Confirm funding sources and grant numbers, or state that there was no funding.]}
+{[Confirm funding sources and grant numbers, or state that no external funding was received.]}
 
 \section*{Acknowledgements}
-OpenAI Codex assisted with the statistical analysis and plotting code and the drafting and revision of manuscript text and figure captions.
+We used large language model coding and writing assistants (including OpenAI Codex and Google Antigravity) to assist with analysis and plotting code and with drafting, checking, and revising the manuscript and figure legends. The authors reviewed and verified all code, analyses, and manuscript text and take full responsibility for the integrity and accuracy of the work. {[Confirm exact tools used and include the same AI disclosure in the submission cover letter per journal policy.]}
 
 \section*{Conflict of interest}
-The authors declare that they have no conflict of interest.
+None declared.
 
 \printbibliography[title={References}]
-\InputIfFileExists{generated/displays.tex}{}{}
+
+\clearpage
+\begin{table}[htbp]\centering
+\caption{Automated ECG reports, physician edits, and large language model classifications by dataset.}\label{tab:cohort}
+\medskip
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}rr@{}}\toprule
+Characteristic & AGH & HEEDB \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Study population}} \\
+Report pairs assessed & 3,165,315 & 9,424,150 \\
+Excluded & 324,540 & 55,703 \\
+Retained & 2,840,775 & 9,368,447 \\
+Unique patients with identifiers & 768,124 & 2,033,976 \\
+ECGs per patient, median (IQR) & 2 (1--4) & 2 (1--4) \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Among all retained pairs}} \\
+Unchanged & 1,759,742 (61.9\%) & 5,644,159 (60.2\%) \\
+Edited & 1,081,033 (38.1\%) & 3,724,288 (39.8\%) \\
+\quad 95\% CI for overall edit rate & 38.0--38.1\% & 39.7--39.8\% \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Statement group among edited pairs}} \\
+Predefined statement edited & 445,390 (41.2\%) & 2,365,788 (63.5\%) \\
+Other statements only & 635,643 (58.8\%) & 1,358,500 (36.5\%) \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Model semantic label among edited pairs}} \\
+Factual & 886,192 (82.0\%) & 3,368,095 (90.4\%) \\
+\quad 95\% CI for factual percentage & 81.9--82.0\% & 90.4--90.5\% \\
+Preferential & 194,841 (18.0\%) & 356,192 (9.6\%) \\
+Uncertain & 0 (0.0\%) & 1 (<0.1\%) \\
+\bottomrule\end{tabular*}
+\par\medskip
+\begin{minipage}{\linewidth}\small
+Values are counts with percentages where shown. Patient counts and median (interquartile range [IQR]) ECGs per patient use retained pairs with patient identifiers (2,840,775 at AGH; 9,341,450 in HEEDB). Qwen3.8-27B classified 100\% of edited pairs, assigning one label per pair: \textit{factual} (clinical meaning changed), \textit{preferential} (clinical meaning unchanged), or \textit{uncertain} (insufficient information). Confidence intervals (CIs) use the Wilson score method. AGH, Allegheny General Hospital; ECG, electrocardiogram; HEEDB, Harvard--Emory ECG Database.
+\end{minipage}
+\end{table}
+
+\clearpage
+\section*{Figure legends}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{generated/quarterly_edits.pdf}
+\caption{Quarterly physician edit rates across both datasets. Each line shows the percentage of all retained ECG reports in a calendar quarter with any edit, a factual edit, or a preferential edit (as classified by Qwen3.8-27B), for quarters with at least five pairs. Panel A plots Allegheny General Hospital (AGH) by report edit date; Panel B plots the Harvard--Emory ECG Database (HEEDB) by privacy-shifted acquisition date.}\label{fig:quarterly_edits}
+\par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} Two line charts showing quarterly percentages of ECG reports edited over time at AGH (1997--2022) and in HEEDB (1980--2023). At AGH, overall edits rose temporarily from 2008 to 2015 due to preferential edits before falling toward 20\%. In HEEDB, overall and factual edits fell from over 90\% in the early 1980s to about 22\% in 2012, then rose above 40\% around 2020 before declining.\end{minipage}
+\end{figure}
+
+\clearpage
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{generated/statement_highlights.pdf}
+\caption{Statement edit rate and retention rate for the 15 most frequently edited predefined ECG statements across both datasets. Panel A shows the statement edit rate: the percentage of report pairs mentioning the statement in either report in which the physician added or deleted it. Panel B shows the statement retention rate: the percentage of automated reports containing the statement in which the physician kept it unchanged. Statements are ordered by mean edit rate across datasets. Most 95\% Wilson confidence intervals are narrower than the markers.}\label{fig:statement_highlights}
+\par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} Two-panel dot plot comparing AGH (red circles) and HEEDB (slate squares) across 15 predefined statements. Physicians rarely retained undetermined rhythm (10.3\% AGH, 17.4\% HEEDB) and consistently retained sinus bradycardia and atrial fibrillation (>91\%). In HEEDB, nonspecific ST abnormality had both a high edit rate (74.1\%) and high retention rate (79.7\%).\end{minipage}
+\end{figure}
+
+\clearpage
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{generated/overall_edits.pdf}
+\caption{Percentage of edited reports classified as factual by the large language model. Panel A stratifies all edited pairs by edit type (added only, deleted only, or added and deleted). Panel B stratifies the same edited pairs by statement group (predefined statement edited vs other statements only). The model evaluated each report pair as a whole. Most 95\% Wilson confidence intervals are narrower than the markers.}\label{fig:overall_edits}
+\par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} Two-panel dot plot with counts and rates comparing AGH and HEEDB. In Panel A, factual classifications were highest for added-and-deleted edits (99.0\% AGH, 98.4\% HEEDB) and lowest for deleted-only edits (43.3\% AGH, 58.9\% HEEDB). In Panel B, factual classifications were 99.5\% in both datasets when a predefined statement changed versus 69.7\% (AGH) and 74.6\% (HEEDB) when only other statements changed.\end{minipage}
+\end{figure}
+
+\clearpage
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{generated/physician_agreement_by_edit.pdf}
+\caption{Agreement between the large language model and the physician majority in the 300-pair validation sample (298 pairs with a majority decision; all involving a predefined statement). Panel A shows exact agreement by model label and dataset. Panel B stratifies preferential model labels by edit type (added and deleted vs added only or deleted only) in an exploratory post hoc analysis. Horizontal lines show 95\% Wilson confidence intervals (CIs).}\label{fig:physician_agreement_by_edit}
+\par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} Two-panel forest-style plot comparing AGH and HEEDB. In Panel A, exact agreement for factual labels was 87\% at AGH and 96\% in HEEDB, while preferential agreement was 88\% at AGH and 49\% in HEEDB. In Panel B, preferential agreement was high for added-and-deleted edits (97\% AGH, 84\% HEEDB) but dropped sharply for added-only or deleted-only edits (46\% AGH, 31\% HEEDB).\end{minipage}
+\end{figure}
 
 \end{document}

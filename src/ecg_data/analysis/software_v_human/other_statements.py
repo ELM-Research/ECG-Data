@@ -302,7 +302,7 @@ def plot_other_statements(rows, output, *, top_k=20, rank_by="total"):
     with plt.rc_context(STYLE):
         fig, axes = plt.subplots(
             len(datasets), 1,
-            figsize=(9.0, fig_height),
+            figsize=(9.2, fig_height),
             gridspec_kw={"hspace": hspace},
         )
         if len(datasets) == 1:
@@ -348,8 +348,8 @@ def plot_other_statements(rows, output, *, top_k=20, rank_by="total"):
             clean_ax(ax, axis="x")
             ax.spines["left"].set_color(GRID)
 
-            col_x = (1.22, 1.40)
-            for x_pos, heading in zip(col_x, ("Classified", "Factual")):
+            col_x = (1.30, 1.62)
+            for x_pos, heading in zip(col_x, ("Edited pairs", "Factual (%)")):
                 ax.annotate(heading, (x_pos, 1.0), xycoords="axes fraction",
                             xytext=(0, 6), textcoords="offset points",
                             ha="right", va="bottom", fontsize=9.5, fontweight="bold", color=INK)
@@ -368,17 +368,17 @@ def plot_other_statements(rows, output, *, top_k=20, rank_by="total"):
                 loc="left", fontsize=11.0, fontweight="bold", pad=24,
             )
             if idx == len(datasets) - 1:
-                ax.set_xlabel("Classified edits in other statements only (%)")
+                ax.set_xlabel("Share of other-statement-only edits (%)")
 
         handles = [
-            Patch(facecolor=CATEGORY_COLORS["factual"], label="Factual"),
-            Patch(facecolor=CATEGORY_COLORS["preferential"], label="Preferential"),
+            Patch(facecolor=CATEGORY_COLORS["factual"], label="Factual edit"),
+            Patch(facecolor=CATEGORY_COLORS["preferential"], label="Preferential edit"),
         ]
         fig.legend(handles=handles, loc="upper center",
-                   bbox_to_anchor=(0.575, 1 - 0.18 / fig_height),
+                   bbox_to_anchor=(0.55, 1 - 0.18 / fig_height),
                    ncol=2, frameon=False, fontsize=10.0)
         fig.subplots_adjust(
-            left=0.38, right=0.77,
+            left=0.38, right=0.72,
             top=1 - top_pad / fig_height,
             bottom=bottom_pad / fig_height,
         )

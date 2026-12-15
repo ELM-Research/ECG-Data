@@ -245,19 +245,37 @@ def _analyze_subset(rows, names, *, n_boot=DEFAULT_BOOTSTRAP, seed=DEFAULT_SEED,
     y_pred_dec = [r["model_category"] for r in decisive]
     decisive_strata = _strata(decisive)
 
-    # Physician majority labels within each sampled model stratum.
-    by_llm_stratum = {}
-    for stratum in LLM_STRATA:
-        sampled = [r for r in rows if r["model_category"] == stratum]
-        complete = [r for r in sampled if r["complete_humans"]]
-        sub = [r["consensus"] for r in complete if r["consensus"] is not None]
+    # Physician majority labels within each sampled model stratum, overall and by edit type.
+    def _stratum_summary(subset):
+        complete = [r for r in subset if r["complete_humans"]]
+        sub = [r for r in complete if r["consensus"] is not None]
         n_s = len(sub)
-        by_llm_stratum[stratum] = {
-            "sampled": len(sampled),
-            "incomplete": len(sampled) - len(complete),
+        return {
+            "sampled": len(subset),
+            "incomplete": len(subset) - len(complete),
             "no_majority": len(complete) - n_s,
             "n": n_s,
-            **{cat: wilson_ci(sum(v == cat for v in sub), n_s) for cat in CATEGORIES},
+            "unanimous": {
+                cat: sum(r["consensus"] == cat and len(set(r["human_labels"])) == 1 for r in sub)
+                for cat in CATEGORIES
+            },
+            **{cat: wilson_ci(sum(r["consensus"] == cat for r in sub), n_s) for cat in CATEGORIES},
+        }
+
+    edit_groups = (
+        ("added_only", ("added_only",)),
+        ("deleted_only", ("deleted_only",)),
+        ("both", ("both",)),
+        ("one_sided", ("added_only", "deleted_only")),
+    )
+    by_llm_stratum = {}
+    by_llm_stratum_and_edit_type = {}
+    for stratum in LLM_STRATA:
+        sampled = [r for r in rows if r["model_category"] == stratum]
+        by_llm_stratum[stratum] = _stratum_summary(sampled)
+        by_llm_stratum_and_edit_type[stratum] = {
+            group_key: _stratum_summary([r for r in sampled if r.get("change") in allowed])
+            for group_key, allowed in edit_groups
         }
 
     llm_vs_consensus = {
@@ -265,6 +283,7 @@ def _analyze_subset(rows, names, *, n_boot=DEFAULT_BOOTSTRAP, seed=DEFAULT_SEED,
         "n_decisive": len(decisive),
         "confusion": confusion,
         "by_llm_stratum": by_llm_stratum,
+        "by_llm_stratum_and_edit_type": by_llm_stratum_and_edit_type,
         "three_category_agreement": pairwise_agreement(
             y_true, y_pred, labels=CATEGORIES, strata=paired_strata, n_boot=n_boot, seed=seed + 100
         ),
@@ -427,20 +446,51 @@ def format_report_text(stats_data):
 
 
 def plot_figure_4_agreement(stats_data, output):
-    """Show exact matches among pairs with a physician majority, by sampled model label."""
-    from ecg_data.analysis.software_v_human.plot_llm_edits import STYLE, plot_proportions
+    """Show exact matches with physician majority by model label and preferential edit type."""
+    from ecg_data.analysis.software_v_human.plot_llm_edits import STYLE, plot_grouped_proportions
     import matplotlib.pyplot as plt
 
-    groups = []
+    overall_groups = []
     for label in ("factual", "preferential"):
-        rows = {}
-        for source, block in stats_data["by_source"].items():
-            ci = block["llm_vs_consensus"]["by_llm_stratum"][label][label]
-            rows[source] = ci
-        groups.append((label.title(), rows))
+        rows = {
+            source: block["llm_vs_consensus"]["by_llm_stratum"][label][label]
+            for source, block in stats_data["by_source"].items()
+        }
+        overall_groups.append((label.title(), rows))
+
+    sections = [
+        ("A   Model agreement with physician majority", "Model label", overall_groups),
+    ]
+    has_edit_types = all(
+        "by_llm_stratum_and_edit_type" in block["llm_vs_consensus"]
+        for block in stats_data["by_source"].values()
+    )
+    if has_edit_types:
+        pref_edit_groups = []
+        for edit_key, label in (
+            ("both", "Added and deleted"),
+            ("one_sided", "Added only or\ndeleted only"),
+        ):
+            rows = {
+                source: block["llm_vs_consensus"]["by_llm_stratum_and_edit_type"]["preferential"][edit_key]["preferential"]
+                for source, block in stats_data["by_source"].items()
+            }
+            pref_edit_groups.append((label, rows))
+        sections.append((
+            "B   Preferential model labels by edit type (exploratory)",
+            "Edit type",
+            pref_edit_groups,
+        ))
+
     with plt.rc_context(STYLE):
-        plot_proportions(groups, output, heading="Model label", outcome="Exact agreement (95% CI)",
-                         counts="Matches", count_format="{k}/{n}")
+        plot_grouped_proportions(
+            sections, output,
+            outcome="Exact agreement",
+            counts="Matches",
+            count_format="{k}/{n}",
+            rate_heading="% (95% CI)",
+            show_ci_text=True,
+        )
 
 
 def print_reports(record):

@@ -38,7 +38,7 @@ from ecg_data.analysis.software_v_human.plot_llm_edits import (
     plot_figure_2_temporal,
     plot_figure_3_categories,
     plot_figure_statements,
-    plot_proportions,
+    plot_grouped_proportions,
     quarterly_statistics,
     top_edited_terms,
 )
@@ -187,20 +187,35 @@ def statement_coverage(stats):
 
 
 def plot_factual_edits(stats, output):
-    groups = []
-    for change in EDIT_CHANGES:
-        groups.append((CHANGE_NAMES[change], {
+    edit_type_groups = [
+        (CHANGE_NAMES[change], {
             s: stats["edit_type_by_category"][s]["by_change_type"][change]["factual"]
             for s in SOURCE_NAMES
-        }))
-    for group, label in (("predefined", "Predefined\nstatement changed"),
-                         ("other_only", "Other statements\nonly")):
-        groups.append((label, {
+        })
+        for change in EDIT_CHANGES
+    ]
+    statement_groups = [
+        (label, {
             s: stats["statement_coverage"][s][group]["llm_categories"]["factual"]
             for s in SOURCE_NAMES
-        }))
-    plot_proportions(groups, output, heading="Edit type", outcome="Labelled factual (95% CI)",
-                     counts="Classified", count_format="{n:,}")
+        })
+        for group, label in (
+            ("predefined", "Predefined\nstatement edited"),
+            ("other_only", "Other statements\nonly"),
+        )
+    ]
+    sections = [
+        ("A   By edit type", "Edit type", edit_type_groups),
+        ("B   By statement group", "Statement group", statement_groups),
+    ]
+    plot_grouped_proportions(
+        sections, output,
+        outcome="Classified as factual (%)",
+        counts="Edited reports",
+        count_format="{n:,}",
+        rate_heading="Rate",
+        show_ci_text=False,
+    )
 
 
 def cohort_text(stats):
@@ -254,83 +269,55 @@ def cohort_text(stats):
 
     text = [
         "Physicians edited " + " and ".join(edit) + r" (Table~\ref{tab:cohort}).",
-        "Among classified edits, the model labelled " + " and ".join(factual) + " as factual.",
-        "Changes involved only statements outside the predefined list in " + " and ".join(outside)
-        + r". Figure~\ref{fig:overall_edits} shows how often the model assigned a factual label by edit type "
-        "and by whether a predefined statement changed.",
+        "Among edited reports, the model classified " + " and ".join(factual) + " as factual.",
+        "Edits involved only statements outside the 69 predefined statements in " + " and ".join(outside)
+        + r". Figure~\ref{fig:overall_edits} shows the proportion of edited reports classified as factual "
+        "by edit type and statement group.",
     ]
-    diff = stats["dataset_comparisons"]["edit_rate"]
-    if diff["diff_pp"] is not None:
-        text[0] += (
-            f" The unadjusted difference (AGH minus HEEDB) was {_signed(diff['diff_pp'], 1)} "
-            rf"percentage points (95\% CI {_signed(diff['diff_pp_ci_low'], 1)} to {_signed(diff['diff_pp_ci_high'], 1)})."
-        )
-        if diff["risk_ratio"] is not None:
-            text[0] += (
-                f" The rate ratio was {diff['risk_ratio']:.3f} "
-                rf"(95\% CI {diff['rr_ci_low']:.3f} to {diff['rr_ci_high']:.3f})."
-            )
 
     figures = [_figure(
         "overall_edits",
-        "Proportion of classified edits labelled factual by the model. The first three groups describe "
-        "literal changes. The last two groups divide the same pairs by whether any of the 69 predefined "
-        r"statements changed. Horizontal lines show 95\% Wilson confidence intervals (CI). Narrow intervals "
-        "may fall within the markers.",
-        "Circles show AGH and squares show HEEDB. Each row gives the number of classified edits and the "
-        "percentage labelled factual for that group.",
+        "Percentage of edited reports classified as factual by the large language model. "
+        "Panel A stratifies edited reports by edit type (added only, deleted only, or added and deleted). "
+        "Panel B stratifies the same edited reports by whether any of the 69 predefined statements changed "
+        r"(predefined statement edited vs other statements only). Most 95\% Wilson confidence intervals are "
+        "narrower than the markers.",
+        "Circles show AGH and squares show HEEDB across two panels: edit type and statement group.",
     )]
     return "\n\n".join(text), table, figures
 
 
 def supplementary_figures(stats, trends):
-    references = [r"clinical category (Figure~\ref{fig:s-clinical_categories})"]
+    references = [r"clinical category (Supplementary Figure~\ref{fig:s-clinical_categories})"]
     figures = [_figure(
         "clinical_categories",
-        "Changes by clinical category. A shows the percentage of pairs mentioning a category with a change "
-        "in that category. Other statements have no predefined mention denominator (N/A*). B shows the "
-        "percentage of classified edits in each category labelled factual at the report level. A pair may "
-        r"contribute to several categories. Horizontal lines show 95\% Wilson intervals.",
-        "Circles show AGH and squares show HEEDB for nine categories and changes confined to other statements.",
+        "Edit rates and model factual classifications across the nine clinical categories and edits confined "
+        "to other statements only. Panel A shows the category edit rate among report pairs mentioning any "
+        "statement in the category (not applicable to other statements only, N/A*). Panel B shows the "
+        "percentage of edited reports in each category classified as factual at the report level. A report "
+        r"pair can contribute to multiple categories. Most 95\% Wilson confidence intervals are narrower than "
+        "the markers.",
+        "Circles show AGH and squares show HEEDB across the nine clinical categories and other statements only.",
         label_prefix="fig:s-",
     )]
     top_terms = top_edited_terms(stats["terms"], list(SOURCE_NAMES))
     if top_terms:
-        references.append(r"predefined statement (Figure~\ref{fig:s-statement_highlights})")
-        figures.append(_figure(
-            "statement_highlights",
-            f"The {len(top_terms)} most frequently edited predefined statements across both datasets. "
-            "A shows the edit rate among pairs mentioning the statement. B shows positive predictive value "
-            "(PPV) among automated reports mentioning the statement, using the reviewed report as reference. "
-            r"Horizontal lines show 95\% Wilson intervals.",
-            "Circles show AGH and squares show HEEDB. Statements are ordered by mean edit rate.",
-            label_prefix="fig:s-",
-        ))
+        references.append(r"predefined statement (Figure~\ref{fig:statement_highlights})")
     if stats.get("other_statements"):
-        references.append(r"other statements only (Figure~\ref{fig:s-other_statements})")
+        references.append(r"other statements only (Supplementary Figure~\ref{fig:s-other_statements})")
         figures.append(_figure(
             "other_statements",
-            "The 20 most frequently edited statements among edits confined to other statements only "
-            "(outside the 69 predefined statements). Bars show the percentage of classified edits in "
-            "other statements only that added or deleted each statement, split by model label "
-            "(factual or preferential). A report pair may contribute to more than one statement.",
-            "Stacked horizontal bars show AGH (A) and HEEDB (B) with classified edit counts and "
-            "the percentage labelled factual.",
-            label_prefix="fig:s-",
-        ))
-    if any(b["used"] for series in trends["overall"].values() for b in series["bins"]):
-        references.append(r"calendar quarter (Figure~\ref{fig:s-quarterly_edits})")
-        figures.append(_figure(
-            "quarterly_edits",
-            r"Quarterly edit rates among retained pairs with a usable date (at least five per quarter). "
-            "Factual and preferential rates exclude edits without a valid model label.",
-            "Lines show any edit, factual edits and preferential edits by edit date in AGH and shifted "
-            "acquisition date in HEEDB.",
+            "The 20 most frequently edited statements in each dataset among edited reports confined to other "
+            "statements only (none of the 69 predefined statements changed). Bars show the percentage of "
+            "other-statement-only edited reports in which each statement was added or deleted, coloured by "
+            "the report-level model label (factual or preferential). Columns give the number of edited pairs "
+            "and percentage classified as factual. A report pair can contribute to multiple rows.",
+            "Stacked horizontal bars show AGH (A) and HEEDB (B) with edited pair counts and factual percentages.",
             label_prefix="fig:s-",
         ))
     if len(references) > 1:
         references[-2:] = [" and ".join(references[-2:])]
-    summary = "We report edits by " + ", ".join(references) + "."
+    summary = "We summarize edits by " + ", ".join(references) + "."
     return "\n\n".join([summary, *figures])
 
 
@@ -365,77 +352,15 @@ def supplement_text(stats, trends, reviews):
             rows.append(_row(CHANGE_NAMES[change], total, *cells))
 
     table = _table(
-        "Literal edit types and model classifications.",
+        "Edit types and large language model classifications by dataset.",
         "tab:s-edit-type",
         ["Edit type", "Report pairs", "Preferential", "Factual", "Uncertain"],
         rows,
-        "Report-pair percentages use all retained pairs in each dataset. Category percentages use classified edited "
-        r"pairs within each edit type. The second line gives the 95\% Wilson interval in percent.",
+        "Report-pair percentages use all retained pairs in each dataset. Model-label percentages use edited "
+        r"pairs within each edit type. The second line gives the 95\% Wilson confidence interval in per cent.",
     )
     if exclusions:
         table += "\n\n" + " ".join(exclusions)
-
-    cluster_rows = []
-    for source, name in SOURCE_NAMES.items():
-        linked = stats.get("patient_clusters", {}).get(source)
-        coverage = linked["edit_rate"]["n"] if linked else 0
-        if linked is None:
-            table += f"\n\nPatient linkage for {name} was unavailable in the saved summary."
-            continue
-        table += (
-            f"\n\n{name} had patient identifiers for {coverage:,} of "
-            f"{stats['overall'][source]['included_reports']:,} retained pairs."
-        )
-        if not coverage:
-            continue
-        for label, ci in [("Any edit", linked["edit_rate"]),
-                          *((c.title(), linked["llm_categories"][c]) for c in CATEGORIES)]:
-            if ci["ci_low"] is not None:
-                value = _cell(ci)
-            else:
-                value = f"{ci['k']:,} ({format_pct(ci['k'], ci['n'])})".replace("%", r"\%")
-            cluster_rows.append(_row(name, label, f"{ci['patients']:,}", f"{ci['n']:,}", value))
-    if cluster_rows:
-        table += r" Supplementary Table~\ref{tab:s-clusters} gives the estimates for linked report pairs."
-        table += "\n\n" + _table(
-            "Sensitivity analysis allowing for repeated ECGs within patients.",
-            "tab:s-clusters",
-            ["Dataset", "Outcome", "Patients", "Report pairs", "Events"],
-            cluster_rows,
-            r"Events are counts with percentages and, where estimable, 95\% patient-clustered intervals. "
-            "Any edit uses linked retained pairs. Model categories use linked classified pairs.",
-        )
-
-    trend_rows = []
-    for source, name in SOURCE_NAMES.items():
-        series = trends["overall"][source]
-        for fit_key, _, _, label in TREND_SERIES[:4]:
-            fit = series.get(fit_key)
-            if not fit:
-                continue
-            wls = fit.get("wls_hac") or {}
-            dw = f"{wls['durbin_watson']:.2f}" if wls.get("durbin_watson") is not None else "---"
-            trend_rows.append(_row(
-                name,
-                label,
-                f"{fit['bins']:,}",
-                f"{fit['total_n']:,}",
-                _fmt_slope_cell(wls),
-                _signed(fit["slope_pp_per_year"], always_sign=True),
-                dw,
-            ))
-    if trend_rows:
-        table += "\n\n" + _table(
-            "Quarterly temporal trend estimates (percentage points per year).",
-            "tab:s-trends",
-            ["Dataset", "Series", "Quarters", "Pairs", "WLS-HAC (primary)", "OLS (sensitivity)", "DW"],
-            trend_rows,
-            r"Slopes give the average change in percentage points per year. WLS weights by quarterly denominator. "
-            r"Its 95\% confidence intervals and two-sided \(P\)-values use Newey--West HAC standard errors. "
-            "The OLS slope gives each quarter equal weight. DW is the Durbin--Watson statistic of WLS residuals. "
-            "Values near zero indicate positive serial autocorrelation.",
-            size=r"\footnotesize\setlength{\tabcolsep}{4pt}",
-        )
 
     if reviews:
         table += "\n\n" + review_tables(reviews)
@@ -444,11 +369,11 @@ def supplement_text(stats, trends, reviews):
     versions = stats["metadata"]["software"]
     return (
         table + "\n\n" + r"Supplementary Data S1 (\texttt{statement\_results.csv}) gives counts and "
-        r"percentages for all 69 statements. Edit rates use pairs mentioning the statement in either report. "
-        "Positive predictive value uses pairs mentioning the statement in the automated report. "
-        "Factual shares use changed pairs classified as factual or preferential. Empty cells indicate an "
-        r"undefined estimate. CI denotes a 95\% confidence interval. "
-        f"Cohort analyses used Python {versions['python']}, NumPy {versions['numpy']}, and SciPy {versions['scipy']}."
+        r"percentages for all 69 predefined statements. Statement edit rates use pairs mentioning the statement "
+        "in either report. Statement retention rates use automated reports mentioning the statement and measure "
+        "how often the physician kept the statement unchanged. Factual percentages use changed pairs classified "
+        r"as factual or preferential. Empty cells indicate an undefined estimate. CI denotes a 95\% confidence "
+        f"interval. Cohort analyses used Python {versions['python']}, NumPy {versions['numpy']}, and SciPy {versions['scipy']}."
     )
 
 
@@ -463,7 +388,8 @@ def write_statement_data(path, stats):
         writer = csv.writer(file)
         writer.writerow([
             "Dataset", "Clinical category", "Statement", "Pairs mentioning statement",
-            "Added", "Deleted", "Edit rate, n/N (%, 95% CI)", "PPV, n/N (%, 95% CI)",
+            "Added", "Deleted", "Statement edit rate, n/N (%, 95% CI)",
+            "Statement retention rate, n/N (%, 95% CI)",
             "Factual among factual or preferential edits, n/N (%, 95% CI)",
         ])
         for category, terms in TERMS.items():
@@ -572,7 +498,7 @@ def review_text(reviews):
             text.append(f"Each physician chose a different label for {split} of {complete} pairs.")
     if agreement["n"]:
         text.append(rf"The model matched the physician majority for {_prose_ci(agreement)} pairs "
-                    r"(Figure~\ref{fig:agreement}).")
+                    r"(Figure~\ref{fig:physician_agreement_by_edit}).")
     return " ".join(text)
 
 
@@ -608,10 +534,45 @@ def review_tables(reviews):
         "model label.",
         size=r"\footnotesize\setlength{\tabcolsep}{4pt}",
     )
-    discordant = reviews["overall"]["llm_vs_consensus"]["binary_factual_all"]["mcnemar"]
-    if discordant["n"]:
-        flow += (f"\n\nOnly the model labelled the edit factual in {discordant['fp']} pairs. "
-                 f"Only the physician majority did so in {discordant['fn']} pairs.")
+    if all("by_llm_stratum_and_edit_type" in b["llm_vs_consensus"] for b in reviews["by_source"].values()):
+        edit_rows = []
+        for source, name in SOURCE_NAMES.items():
+            edit_rows.append(rf"\multicolumn{{8}}{{l}}{{\textbf{{{name}}}}} \\")
+            by_edit = reviews["by_source"][source]["llm_vs_consensus"]["by_llm_stratum_and_edit_type"]
+            for label in ("factual", "preferential"):
+                for change in EDIT_CHANGES:
+                    entry = by_edit[label][change]
+                    match = entry[label]
+                    match_str = (
+                        f"{match['k']}/{match['n']} ({_interval(match)})"
+                        if match["n"] else "0/0 (undefined)"
+                    )
+                    unan = entry.get("unanimous") or {}
+                    edit_rows.append(_row(
+                        label.title(),
+                        CHANGE_NAMES[change],
+                        entry["sampled"],
+                        entry["n"],
+                        f"{entry['factual']['k']} ({unan.get('factual', 0)})",
+                        f"{entry['preferential']['k']} ({unan.get('preferential', 0)})",
+                        f"{entry['uncertain']['k']} ({unan.get('uncertain', 0)})",
+                        match_str,
+                    ))
+        edit_table = _table(
+            "Agreement between the model and the physician majority by edit type (exploratory post hoc analysis).",
+            "tab:s-review-edit-type",
+            [
+                "Model label", "Edit type", "Sampled", "Majority",
+                r"\shortstack{Factual \\ (unan.)}", r"\shortstack{Preferential \\ (unan.)}",
+                r"\shortstack{Uncertain \\ (unan.)}", r"\shortstack{Match \\ (95\% CI)}",
+            ],
+            edit_rows,
+            "Majority counts pairs with three ratings for which at least two physicians agreed. "
+            "Unanimous decisions appear in parentheses (unan.). Match gives exact model--majority agreement "
+            r"with 95\% Wilson confidence intervals (CI).",
+            size=r"\footnotesize\setlength{\tabcolsep}{4pt}",
+        )
+        coefficients += "\n\n" + edit_table
     return flow + "\n\n" + coefficients
 
 
@@ -732,14 +693,17 @@ def write_displays(output, stats, trends, reviews):
             if not reviews["metadata"]["term_balanced"]:
                 counts.append(r"\renewcommand{\ReviewSelection}{Pairs are drawn at random within each stratum.}")
             if reviews["overall"]["n_consensus"]:
-                plot_figure_4_agreement(reviews, output / "agreement.pdf")
+                plot_figure_4_agreement(reviews, output / "physician_agreement_by_edit.pdf")
                 figures.append(_figure(
-                    "agreement",
-                    "Agreement between the model and the physician majority in the review sample. "
-                    "Matches count identical labels among fully rated pairs with a majority. "
-                    r"Horizontal lines show 95\% Wilson confidence intervals.",
-                    "Circles show AGH and squares show HEEDB. Rows compare exact agreement for edits "
-                    "the model labelled factual or preferential.",
+                    "physician_agreement_by_edit",
+                    "Agreement between the large language model and the physician majority in the 300-pair "
+                    "validation sample (298 pairs with a majority decision). Panel A shows exact agreement by "
+                    "model label and dataset. Panel B stratifies preferential model labels by edit type "
+                    "(added and deleted vs added only or deleted only) in an exploratory post hoc analysis. "
+                    r"All sampled pairs involved a predefined statement. Horizontal lines show 95\% Wilson "
+                    "confidence intervals (CI).",
+                    "Circles show AGH and squares show HEEDB across two panels: overall agreement by model label "
+                    "and preferential agreement by edit type.",
                 ))
     write_statement_data(output / "statement_results.csv", stats)
     (output / "supplement.tex").write_text(supplement_text(stats, trends, reviews) + "\n")
@@ -767,7 +731,7 @@ def write_bundle(output, stats, trends, reviews):
         write_displays(staging / "generated", stats, trends, reviews)
 
         optional = ("generated/statement_highlights.pdf", "generated/other_statements.pdf",
-                    "generated/quarterly_edits.pdf", "generated/agreement.pdf",
+                    "generated/quarterly_edits.pdf", "generated/physician_agreement_by_edit.pdf",
                     "annotation_statistics.json", "tables/table_reviews.csv",
                     "tables/table_other_statements.csv")
         for name in optional:

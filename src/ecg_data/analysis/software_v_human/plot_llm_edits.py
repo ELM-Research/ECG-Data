@@ -26,6 +26,7 @@ from matplotlib.dates import AutoDateLocator, ConciseDateFormatter
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.ticker import PercentFormatter
+from matplotlib.transforms import offset_copy
 from tqdm import tqdm
 
 from ecg_data.analysis.software_v_human.edits import CHANGES
@@ -94,12 +95,18 @@ EXTENDED_TERM_METRICS = {
     **{k: v for k, v in TERM_METRICS.items()},
 }
 METRIC_LABELS = {
-    "edit_rate": "Statement-specific edit rate",
-    "ppv": "Positive predictive value (PPV)",
+    "edit_rate": "Statement edit rate",
+    "ppv": "Statement retention rate",
     "sensitivity": "Sensitivity",
     "specificity": "Specificity",
     "npv": "Negative predictive value (NPV)",
 }
+_ACRONYM_PATTERN = re.compile(r"\b(stemi|wpw|qrs|ecg|st|qt|av|mi)\b", re.IGNORECASE)
+
+
+def format_statement_label(statement):
+    """Capitalize clinical acronyms for figure labels without changing exact lookup keys."""
+    return _ACRONYM_PATTERN.sub(lambda match: match.group(0).upper(), statement)
 STYLE = {
     "font.family": "sans-serif",
     "font.sans-serif": ["Gill Sans", "Myriad Pro", "Arial", "Helvetica", "DejaVu Sans"],
@@ -434,6 +441,97 @@ def plot_proportions(groups, output, *, heading, outcome, counts, count_format):
     save_figure(fig, output)
 
 
+def _format_rate_with_ci(ci):
+    if not ci or not ci.get("n"):
+        return "–"
+    digits = 0 if ci["n"] < 200 else 1
+    lo = f"{100.0 * ci['ci_low']:.{digits}f}"
+    hi = f"{100.0 * ci['ci_high']:.{digits}f}"
+    return f"{format_pct(ci['k'], ci['n'])} ({lo}–{hi})"
+
+
+def plot_grouped_proportions(sections, output, *, outcome, counts, count_format,
+                             rate_heading="Rate", show_ci_text=False):
+    """Multi-section proportion plot with shared percentage axis and tabular annotations."""
+    row_counts = [sum(len(rows) for _, rows in groups) for _, _, groups in sections]
+    row_h = 0.38
+    top_in = 0.72
+    bottom_in = 0.42
+    gap_in = 0.86
+    panel_heights = [n * row_h for n in row_counts]
+    fig_w = 8.2 if show_ci_text else 7.8
+    fig_h = top_in + sum(panel_heights) + gap_in * max(0, len(sections) - 1) + bottom_in
+    avg_h = sum(panel_heights) / len(panel_heights)
+
+    fig, axes = plt.subplots(
+        len(sections), 1,
+        figsize=(fig_w, fig_h),
+        gridspec_kw={"height_ratios": row_counts, "hspace": gap_in / avg_h},
+        squeeze=False,
+    )
+    if show_ci_text:
+        left, right = 0.33, 0.70
+        x_group, x_ds, x_count, x_rate = -0.88, -0.28, 1.24, 1.74
+    else:
+        left, right = 0.34, 0.71
+        x_group, x_ds, x_count, x_rate = -0.90, -0.32, 1.42, 1.76
+    fig.subplots_adjust(left=left, right=right, top=1 - top_in / fig_h, bottom=bottom_in / fig_h)
+
+    for idx, (ax, (title, heading, groups)) in enumerate(zip(axes[:, 0], sections)):
+        is_bottom = idx == len(sections) - 1
+        ax.set(xlim=(0, 100), xticks=range(0, 101, 25))
+        ax.xaxis.set_major_formatter(PercentFormatter())
+        clean_ax(ax, axis="x")
+        ax.spines["left"].set_visible(False)
+        ax.set_yticks([])
+        if not is_bottom:
+            ax.spines["bottom"].set_visible(False)
+            ax.tick_params(axis="x", length=0, labelbottom=False)
+
+        title_tr = offset_copy(ax.transAxes, fig=fig, y=30, units="points")
+        rule_tr = offset_copy(ax.transAxes, fig=fig, y=24, units="points")
+        header_tr = offset_copy(ax.transAxes, fig=fig, y=8, units="points")
+
+        ax.text(x_group, 1.0, title, transform=title_tr, ha="left", va="bottom",
+                fontsize=11.0, fontweight="bold", color=INK)
+        ax.plot([x_group, x_rate], [1.0, 1.0], transform=rule_tr, color=INK,
+                linewidth=0.8, clip_on=False)
+        for x_pos, col_label, align in (
+            (x_group, heading, "left"),
+            (x_ds, "Dataset", "left"),
+            (0.50, outcome, "center"),
+            (x_count, counts, "right"),
+            (x_rate, rate_heading, "right"),
+        ):
+            ax.text(x_pos, 1.0, col_label, transform=header_tr, ha=align, va="bottom",
+                    fontsize=9.8, fontweight="bold", color=SLATE)
+
+        right_text = dict(transform=ax.get_yaxis_transform(), ha="right", va="center", fontsize=10.0)
+        y = 0
+        for label, rows in groups:
+            if y:
+                ax.axhline(y - 0.5, xmin=x_group, xmax=x_rate, color=GRID, linewidth=0.9, clip_on=False)
+            ax.text(x_group, y + (len(rows) - 1) / 2.0, label, transform=ax.get_yaxis_transform(),
+                    va="center", fontsize=10.0, fontweight="bold", color=INK)
+            for source, ci in rows.items():
+                color = SOURCE_COLORS.get(source, INK)
+                ax.text(x_ds, y, SOURCE_NAMES.get(source, source), va="center",
+                        transform=ax.get_yaxis_transform(), color=color, fontweight="bold", fontsize=10.0)
+                if ci and ci.get("n"):
+                    ax.hlines(y, 100.0 * ci["ci_low"], 100.0 * ci["ci_high"], color=color, lw=2.2)
+                    marker = "o" if source == "agh" else "s"
+                    ax.plot(100.0 * ci["rate"], y, marker, color=color, ms=6.5, clip_on=False)
+                count_str = count_format.format(**ci) if (ci and ci.get("n")) else "–"
+                rate_str = _format_rate_with_ci(ci) if show_ci_text else (
+                    format_pct(ci["k"], ci["n"]) if (ci and ci.get("n")) else "–"
+                )
+                ax.text(x_count, y, count_str, color=INK, **right_text)
+                ax.text(x_rate, y, rate_str, weight="bold", color=INK, **right_text)
+                y += 1
+        ax.set_ylim(y - 0.5, -0.5)
+    save_figure(fig, output)
+
+
 def plot_figure_1_overall(stats_payload, output):
     """Print-scaled Figure 1: literal edits (A), LLM categories (B), and category by edit type (C)."""
     overall = stats_payload["overall"]
@@ -647,9 +745,9 @@ def plot_figure_2_temporal(overall_trends, output):
     fig, axes = plt.subplots(len(sources), 1, figsize=(7.4, 2.55 * len(sources) + 0.65),
                              sharex=False, sharey=True, squeeze=False, layout="constrained")
     specs = [
-        ("rate", INK, "Any edit", "o"),
-        ("factual_rate", RED_FACT, "Factual", "s"),
-        ("preferential_rate", BLUE_PREF, "Preferential", "^"),
+        ("rate", INK, "All edits", "o"),
+        ("factual_rate", RED_FACT, "Factual edits", "s"),
+        ("preferential_rate", BLUE_PREF, "Preferential edits", "^"),
     ]
     for idx, (ax, source) in enumerate(zip(axes[:, 0], sources)):
         series = overall_trends[source]
@@ -658,7 +756,7 @@ def plot_figure_2_temporal(overall_trends, output):
         timestamp = "edit date" if source == "agh" else "shifted acquisition date"
         ax.set_title(f"{chr(65 + idx)}   {SOURCE_NAMES[source]} ({timestamp})",
                      loc="left", fontsize=11.5, fontweight="bold", pad=8)
-        ax.set(ylim=(0, 100), yticks=(0, 25, 50, 75, 100), ylabel="Report pairs (%)")
+        ax.set(ylim=(0, 100), yticks=(0, 25, 50, 75, 100), ylabel="ECG reports (%)")
         ax.yaxis.set_major_formatter(PercentFormatter())
         clean_ax(ax)
         if any(row["used"] for row in series["bins"]):
@@ -676,7 +774,7 @@ def plot_figure_2_temporal(overall_trends, output):
 
 
 def plot_figure_3_categories(clinical, output):
-    """Print-scaled clinical-category comparison sorted by mean literal edit rate."""
+    """Print-scaled clinical-category comparison sorted by mean edit rate."""
     sources = _ordered_sources(clinical)
     named = [c for c in clinical[sources[0]] if c != OTHER_CATEGORY]
 
@@ -689,9 +787,13 @@ def plot_figure_3_categories(clinical, output):
     has_other = any(OTHER_CATEGORY in clinical[s] and clinical[s][OTHER_CATEGORY]["classified"] for s in sources)
     categories = named + ([OTHER_CATEGORY] if has_other else [])
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.4, 5.4), sharey=True, layout="constrained")
+    fig, axes = plt.subplots(1, 2, figsize=(7.8, 5.4), sharey=True, layout="constrained")
     markers = {"agh": "o", "heedb_old": "s"}
-    for panel, (ax, title) in enumerate(zip(axes, ("A   Any edit", "B   Factual label"))):
+    panels = (
+        ("A   Category edit rate", "Edited (% of mentioning reports)"),
+        ("B   Classified as factual", "Factual (% of edited reports)"),
+    )
+    for panel, (ax, (title, xlabel)) in enumerate(zip(axes, panels)):
         for row in range(len(categories)):
             if row % 2 == 1:
                 ax.axhspan(row - 0.5, row + 0.5, color="#F9FAFB", zorder=0)
@@ -710,8 +812,8 @@ def plot_figure_3_categories(clinical, output):
                           color=SOURCE_COLORS[source], linewidth=1.8, zorder=3)
                 ax.plot(100 * ci["rate"], y, markers[source], ms=6.2,
                         color=SOURCE_COLORS[source], zorder=4)
-        denominator = "Pairs mentioning category (%)" if panel == 0 else "Classified edits in category (%)"
-        ax.set(xlim=(-3, 103), xticks=(0, 25, 50, 75, 100), xlabel=denominator)
+        ax.set(xlim=(-3, 103), xticks=(0, 25, 50, 75, 100))
+        ax.set_xlabel(xlabel, fontsize=9.8)
         ax.xaxis.set_major_formatter(PercentFormatter())
         ax.set_title(title, loc="left", fontsize=11.5, fontweight="bold", pad=8)
         clean_ax(ax, axis="x")
@@ -726,7 +828,7 @@ def plot_figure_3_categories(clinical, output):
 
 
 def top_edited_terms(terms_stats, sources, *, top_n=15):
-    """Return top_n statements by combined edited pairs, ordered by mean literal edit rate."""
+    """Return top_n statements by combined edited pairs, ordered by mean edit rate."""
     all_terms = list(terms_stats[sources[0]])
     ranked = sorted(
         (t for t in all_terms if sum(terms_stats[s][t]["edited"] for s in sources) > 0),
@@ -742,18 +844,18 @@ def top_edited_terms(terms_stats, sources, *, top_n=15):
 
 
 def plot_figure_statements(terms_stats, output, *, top_n=15):
-    """Print-scaled top edited diagnostic statements: edit rate and automated PPV."""
+    """Print-scaled top edited predefined statements: edit rate and retention rate."""
     sources = _ordered_sources(terms_stats)
     ranked = top_edited_terms(terms_stats, sources, top_n=top_n)
     if not ranked:
         return False
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.4, max(4.6, 0.36 * len(ranked) + 1.1)),
+    fig, axes = plt.subplots(1, 2, figsize=(7.8, max(4.6, 0.36 * len(ranked) + 1.1)),
                              sharey=True, layout="constrained")
     markers = {"agh": "o", "heedb_old": "s"}
     panels = (
-        ("edit_rate", "A   Edit rate", "Mentioning pairs (%)"),
-        ("ppv", "B   Automated PPV", "Automated mentions (%)"),
+        ("edit_rate", "A   Statement edit rate", "Edited (% of mentioning reports)"),
+        ("ppv", "B   Statement retention rate", "Retained (% of automated reports)"),
     )
     for ax, (metric_key, title, xlabel) in zip(axes, panels):
         for row in range(len(ranked)):
@@ -769,13 +871,14 @@ def plot_figure_statements(terms_stats, output, *, top_n=15):
                           color=SOURCE_COLORS[source], linewidth=1.6, zorder=3)
                 ax.plot(100 * ci["rate"], y, markers[source], ms=5.8,
                         color=SOURCE_COLORS[source], zorder=4)
-        ax.set(xlim=(-3, 103), xticks=(0, 25, 50, 75, 100), xlabel=xlabel)
+        ax.set(xlim=(-3, 103), xticks=(0, 25, 50, 75, 100))
+        ax.set_xlabel(xlabel, fontsize=9.8)
         ax.xaxis.set_major_formatter(PercentFormatter())
         ax.set_title(title, loc="left", fontsize=11.5, fontweight="bold", pad=8)
         clean_ax(ax, axis="x")
 
     axes[0].set(yticks=range(len(ranked)), ylim=(len(ranked) - 0.5, -0.5))
-    axes[0].set_yticklabels([fill(t, 28) for t in ranked], fontsize=9.8)
+    axes[0].set_yticklabels([fill(format_statement_label(t), 28) for t in ranked], fontsize=9.8)
     handles = [Line2D([], [], color=SOURCE_COLORS[s], marker=markers[s], markersize=6.5,
                       linestyle="none", label=SOURCE_NAMES[s]) for s in sources]
     fig.legend(handles=handles, loc="outside upper center", ncol=len(sources),
