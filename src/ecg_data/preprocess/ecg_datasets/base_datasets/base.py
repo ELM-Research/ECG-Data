@@ -7,15 +7,6 @@ from scipy.signal import resample_poly
 from pathlib import Path
 from ecg_data.preprocess.ecg_datasets.common import get_dataset_module, PTB_ORDER
 
-
-def _is_empty(value):
-    return (
-        value is None
-        or (isinstance(value, (float, np.floating)) and np.isnan(value))
-        or (isinstance(value, (str, list)) and len(value) == 0)
-    )
-
-
 class BaseDataset:
     def __init__(self, dataset_module,
                  target_sf : int = 250, # Hz
@@ -29,8 +20,6 @@ class BaseDataset:
         self.dataset_module = dataset_module
         self.data_root_path = self.dataset_module.data_root_path
         self.data_name = self.dataset_module.data_name
-        self.any_of_columns = tuple(getattr(self.dataset_module, "any_of_columns", ()))
-        self._any_of_set = frozenset(col for group in self.any_of_columns for col in group)
         self.target_sf = target_sf
         self.segment_length = segment_length
         self.toy_dataset_fraction = toy_dataset_fraction
@@ -57,25 +46,15 @@ class BaseDataset:
         return df
 
     def clean_dataframe(self, df):
-        required = [col for col in df.columns if col not in self._any_of_set]
-        valid = df[required].notna().all(axis=1)
-        for group in self.any_of_columns:
-            valid &= df[list(group)].notna().any(axis=1)
-        dropped_rows = int((~valid).sum())
-        if dropped_rows:
-            cleaned_df = df.loc[valid]
+        has_nan = df.isna().any().any()
+        if has_nan:
+            cleaned_df = df.dropna()
+            dropped_rows = len(df) - len(cleaned_df)
             print(f"Found and removed {dropped_rows} rows containing NaN values")
             print(f"Remaining rows: {len(cleaned_df)}")
             return cleaned_df
         print("No NaN values found in DataFrame")
         return df
-
-    def _has_missing_fields(self, out):
-        if out is None:
-            return True
-        if any(_is_empty(value) for key, value in out.items() if key not in self._any_of_set):
-            return True
-        return any(all(_is_empty(out.get(col)) for col in group) for group in self.any_of_columns)
 
     def create_dataset(self, df):
         rows = enumerate(row for _, row in df.iterrows())
@@ -98,8 +77,11 @@ class BaseDataset:
             row_dict = row.to_dict()
             out = self.dataset_module.open_data(row_dict)
             if self.development: print(out)
-            if self._has_missing_fields(out):
-                return None # If required values do not exist, skip
+            if out is None or any(
+                value is None
+                or (isinstance(value, (str, list)) and len(value) == 0)
+                for value in out.values()
+            ): return None # If any values do not exist, lets skip
             if np.any(np.isnan(out["ecg"])) or np.any(np.isinf(out["ecg"])): return None
             assert out["ecg"].shape[0] == 12, f"Unexpected ECG shape: {out['ecg'].shape}"
             ecg = self.unify_lead_order(out["ecg"], out["current_order"])
