@@ -37,12 +37,19 @@ class HEEDB:
         return clean_codes, [self.code_to_diagnosis[c] for c in clean_codes if c in self.code_to_diagnosis]
 
     def prepare_df(self,):
-        cols = ["path", "ECGAcquisitionTime", "codes_physician", "codes_software_old", "codes_software_new"]
+        cols = ["path", "ECGAcquisitionTime",
+                "PatientRace", "SexAssignedAtBirthDSC",
+                "AgeAtAcquisition", "codes_physician",
+                "codes_software_old", "codes_software_new"]
         groups = sorted(glob.glob(f"{self.data_root_path}/I*"))
         dfs = []
         for group in groups:
             metadata = pd.read_csv(
-                f"{group}/metadata/metadata.csv", usecols=["FileName", "ECGAcquisitionTime"], dtype=str,
+                f"{group}/metadata/metadata.csv", usecols=["FileName",
+                                                           "ECGAcquisitionTime",
+                                                           "PatientRace",
+                                                           "SexAssignedAtBirthDSC",
+                                                           "AgeAtAcquisition"], dtype=str,
             )
             diagnoses_v24 = pd.read_csv(
                 f"{group}/12SL_diagnoses/diagnoses_v24.csv",
