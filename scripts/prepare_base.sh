@@ -1,6 +1,6 @@
 # # ## HEEDB
-# uv run python src/ecg_data/preprocess/preprocess_base.py \
-# --config src/ecg_data/preprocess/config/base_datasets/heedb.yaml
+uv run python src/ecg_data/preprocess/preprocess_base.py \
+--config src/ecg_data/preprocess/config/base_datasets/heedb.yaml
 
 
 # AGH
@@ -9,8 +9,8 @@
 
 
 # PTB XL
-uv run python src/ecg_data/preprocess/preprocess_base.py \
---config src/ecg_data/preprocess/config/base_datasets/ptb_xl.yaml
+# uv run python src/ecg_data/preprocess/preprocess_base.py \
+# --config src/ecg_data/preprocess/config/base_datasets/ptb_xl.yaml
 
 
 # MIMIC IV ECG

@@ -21,6 +21,10 @@ class HEEDB:
         return {"file_path": row["path"], "ecg" : ecg.T,
                 "sf" : fields["fs"], "file_name" : row["path"].replace("/", "_"),
                 "ECGAcquisitionTime": row["ECGAcquisitionTime"],
+                "PatientRace": row["PatientRace"],
+                "SexAssignedAtBirthDSC": row["SexAssignedAtBirthDSC"],
+                "AgeAtAcquisition": row["AgeAtAcquisition"],
+                "SexDSC": row["SexDSC"],
                 "reports_physician": reports_physician, # here reports are a list of strings
                 "reports_software_old": reports_software_old,
                 "reports_software_new": reports_software_new,
@@ -39,6 +43,7 @@ class HEEDB:
     def prepare_df(self,):
         cols = ["path", "ECGAcquisitionTime",
                 "PatientRace", "SexAssignedAtBirthDSC",
+                "SexDSC",
                 "AgeAtAcquisition", "codes_physician",
                 "codes_software_old", "codes_software_new"]
         groups = sorted(glob.glob(f"{self.data_root_path}/I*"))
@@ -49,6 +54,7 @@ class HEEDB:
                                                            "ECGAcquisitionTime",
                                                            "PatientRace",
                                                            "SexAssignedAtBirthDSC",
+                                                           "SexDSC",
                                                            "AgeAtAcquisition"], dtype=str,
             )
             diagnoses_v24 = pd.read_csv(
