@@ -3,7 +3,12 @@ import glob
 import os
 from ecg_data.preprocess.ecg_datasets.common import open_wfdb
 
+SEX_COLUMNS = ("Sex", "SexDSC", "SexAssignedAtBirthDSC")
+
+
 class HEEDB:
+    any_of_columns = (SEX_COLUMNS,)
+
     def __init__(self, data_name: str, data_root_path: str,):
         self.data_name = data_name
         self.data_root_path = data_root_path
@@ -18,13 +23,17 @@ class HEEDB:
         clean_codes_software_new, reports_software_new = self.map_codes(row["codes_software_new"])
         if any(not code_list for code_list in (reports_physician, reports_software_old, reports_software_new)):
             return None
+        sex_fields = {
+            col: (None if pd.isna(row[col]) or row[col] == "" else row[col])
+            for col in SEX_COLUMNS
+        }
         return {"file_path": row["path"], "ecg" : ecg.T,
                 "sf" : fields["fs"], "file_name" : row["path"].replace("/", "_"),
+                "BDSPPatientID": row["BDSPPatientID"],
                 "ECGAcquisitionTime": row["ECGAcquisitionTime"],
                 "PatientRace": row["PatientRace"],
-                "SexAssignedAtBirthDSC": row["SexAssignedAtBirthDSC"],
                 "AgeAtAcquisition": row["AgeAtAcquisition"],
-                "SexDSC": row["SexDSC"],
+                **sex_fields,
                 "reports_physician": reports_physician, # here reports are a list of strings
                 "reports_software_old": reports_software_old,
                 "reports_software_new": reports_software_new,
@@ -41,22 +50,20 @@ class HEEDB:
         return clean_codes, [self.code_to_diagnosis[c] for c in clean_codes if c in self.code_to_diagnosis]
 
     def prepare_df(self,):
-        cols = ["path", "ECGAcquisitionTime",
-                "PatientRace", "SexAssignedAtBirthDSC",
-                "SexDSC",
-                "AgeAtAcquisition", "codes_physician",
-                "codes_software_old", "codes_software_new"]
+        cols = ["path", "BDSPPatientID", "ECGAcquisitionTime",
+                "PatientRace", *SEX_COLUMNS, "AgeAtAcquisition",
+                "codes_physician", "codes_software_old", "codes_software_new"]
+        metadata_cols = {"FileName", "BDSPPatientID", "ECGAcquisitionTime",
+                         "PatientRace", "AgeAtAcquisition", *SEX_COLUMNS}
         groups = sorted(glob.glob(f"{self.data_root_path}/I*"))
         dfs = []
         for group in groups:
             metadata = pd.read_csv(
-                f"{group}/metadata/metadata.csv", usecols=["FileName",
-                                                           "ECGAcquisitionTime",
-                                                           "PatientRace",
-                                                           "SexAssignedAtBirthDSC",
-                                                           "SexDSC",
-                                                           "AgeAtAcquisition"], dtype=str,
+                f"{group}/metadata/metadata.csv", usecols=metadata_cols.__contains__, dtype=str,
             )
+            for col in SEX_COLUMNS:
+                if col not in metadata.columns:
+                    metadata[col] = None
             diagnoses_v24 = pd.read_csv(
                 f"{group}/12SL_diagnoses/diagnoses_v24.csv",
                 usecols=["FileName", "codes"], dtype=str,
