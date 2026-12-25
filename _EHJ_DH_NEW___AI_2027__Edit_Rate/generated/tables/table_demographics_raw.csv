@@ -1,0 +1,119 @@
+dataset,variable,raw_value,normalized_category,count
+AGH,sex,FEMALE,Female,1445448
+AGH,sex,MALE,Male,1395327
+AGH,race,CAUCASIAN,White,2369454
+AGH,race,BLACK,Black or African American,359107
+AGH,race,UNKNOWN,unknown,78876
+AGH,race,OTHER,Other,20286
+AGH,race,AMERICAN INDIAN,American Indian or Alaska Native,5567
+AGH,race,ASIAN,Asian,3093
+AGH,race,HISPANIC,Hispanic or Latino,3030
+AGH,race,ORIENTAL,Other (unmapped),968
+AGH,race,PACIFIC ISLANDER,Native Hawaiian or Other Pacific Islander,305
+AGH,race,HAWAIIAN,Native Hawaiian or Other Pacific Islander,46
+AGH,race,ESKIMO,Other (unmapped),23
+AGH,race,MONGOLIAN,Other (unmapped),20
+HEEDB,sex,Male,Male,4347782
+HEEDB,sex,Female,Female,4034880
+HEEDB,sex,MALE,Male,498361
+HEEDB,sex,FEMALE,Female,468635
+HEEDB,race,White,White,6220083
+HEEDB,race,Black or African American,Black or African American,680624
+HEEDB,race,CAUCASIAN,White,551559
+HEEDB,race,BLACK,Black or African American,315765
+HEEDB,race,Asian,Asian,174042
+HEEDB,race,OTHER,Other,63331
+HEEDB,race,Unavailable; White,Other (unmapped),29028
+HEEDB,race,ASIAN,Asian,18468
+HEEDB,race,Other; White,Other (unmapped),9608
+HEEDB,race,American Indian or Alaska Native,American Indian or Alaska Native,9052
+HEEDB,race,Black or African American; White,Other (unmapped),8690
+HEEDB,race,UNKNOWN,unknown,5977
+HEEDB,race,Declined; White,Other (unmapped),4067
+HEEDB,race,Black or African American; Unavailable,Other (unmapped),3918
+HEEDB,race,Asian; White,Other (unmapped),3898
+HEEDB,race,Black or African American; Other,Other (unmapped),3720
+HEEDB,race,Native Hawaiian or Other Pacific Islander,Native Hawaiian or Other Pacific Islander,3576
+HEEDB,race,American Indian or Alaska Native; White,Other (unmapped),3447
+HEEDB,race,HISPANIC,Hispanic or Latino,3229
+HEEDB,race,American Indian or Alaska Native; Black or African American,Other (unmapped),1515
+HEEDB,race,PACIFIC ISLANDER,Native Hawaiian or Other Pacific Islander,1418
+HEEDB,race,Asian; Other,Other (unmapped),729
+HEEDB,race,Black or African American; Declined,Other (unmapped),709
+HEEDB,race,Asian; Unavailable,Other (unmapped),684
+HEEDB,race,Asian; Black or African American,Other (unmapped),540
+HEEDB,race,Hispanic or Latino,Hispanic or Latino,389
+HEEDB,race,Black or African American; Native Hawaiian or Other Pacific Islander,Other (unmapped),326
+HEEDB,race,American Indian or Alaska Native; Black or African American; White,Other (unmapped),302
+HEEDB,race,American Indian or Alaska Native; Other,Other (unmapped),279
+HEEDB,race,ORIENTAL,Other (unmapped),256
+HEEDB,race,American Indian or Alaska Native; Other; White,Other (unmapped),235
+HEEDB,race,Black or African American; Other; White,Other (unmapped),222
+HEEDB,race,Native Hawaiian or Other Pacific Islander; White,Other (unmapped),212
+HEEDB,race,Asian; Hispanic or Latino,Other (unmapped),194
+HEEDB,race,American Indian or Alaska Native; Asian,Other (unmapped),192
+HEEDB,race,Asian; Declined,Other (unmapped),128
+HEEDB,race,American Indian or Alaska Native; Unavailable,Other (unmapped),101
+HEEDB,race,Asian; Native Hawaiian or Other Pacific Islander,Other (unmapped),100
+HEEDB,race,Native Hawaiian or Other Pacific Islander; Other,Other (unmapped),87
+HEEDB,race,Other; Unavailable; White,Other (unmapped),76
+HEEDB,race,Asian; Black or African American; Declined,Other (unmapped),75
+HEEDB,race,Asian; Black or African American; White,Other (unmapped),73
+HEEDB,race,American Indian or Alaska Native; Black or African American; Other; White,Other (unmapped),71
+HEEDB,race,AMERICAN INDIAN,American Indian or Alaska Native,63
+HEEDB,race,American Indian or Alaska Native; Black or African American; Other,Other (unmapped),63
+HEEDB,race,Declined; Unavailable; White,Other (unmapped),56
+HEEDB,race,Hispanic or Latino; Other,Other (unmapped),54
+HEEDB,race,American Indian or Alaska Native; Asian; White,Other (unmapped),50
+HEEDB,race,Black or African American; Unavailable; White,Other (unmapped),46
+HEEDB,race,Declined; Native Hawaiian or Other Pacific Islander,Other (unmapped),46
+HEEDB,race,Asian; Other; White,Other (unmapped),43
+HEEDB,race,American Indian or Alaska Native; Declined,Other (unmapped),35
+HEEDB,race,American Indian or Alaska Native; Black or African American; Unavailable,Other (unmapped),33
+HEEDB,race,American Indian or Alaska Native; Unavailable; White,Other (unmapped),32
+HEEDB,race,Asian; Native Hawaiian or Other Pacific Islander; White,Other (unmapped),30
+HEEDB,race,Native Hawaiian or Other Pacific Islander; Other; White,Other (unmapped),30
+HEEDB,race,Asian; Unavailable; White,Other (unmapped),29
+HEEDB,race,Declined; Other; White,Other (unmapped),28
+HEEDB,race,Black or African American; Other; Unavailable,Other (unmapped),23
+HEEDB,race,American Indian or Alaska Native; Native Hawaiian or Other Pacific Islander; Other,Other (unmapped),20
+HEEDB,race,Black or African American; Declined; Unavailable,Other (unmapped),20
+HEEDB,race,American Indian or Alaska Native; Black or African American; Declined; White,Other (unmapped),17
+HEEDB,race,Black or African American; Native Hawaiian or Other Pacific Islander; White,Other (unmapped),16
+HEEDB,race,Native Hawaiian or Other Pacific Islander; Unavailable,Other (unmapped),16
+HEEDB,race,American Indian or Alaska Native; Asian; Black or African American,Other (unmapped),15
+HEEDB,race,Asian; Black or African American; Other,Other (unmapped),13
+HEEDB,race,Declined; Native Hawaiian or Other Pacific Islander; Other; Unavailable; White,Other (unmapped),12
+HEEDB,race,American Indian or Alaska Native; Asian; Black or African American; Declined; Native Hawaiian or Other Pacific Islander; Other; White,Other (unmapped),12
+HEEDB,race,American Indian or Alaska Native; Asian; Black or African American; Native Hawaiian or Other Pacific Islander; Other; White,Other (unmapped),11
+HEEDB,race,Asian; Declined; White,Other (unmapped),10
+HEEDB,race,American Indian or Alaska Native; Native Hawaiian or Other Pacific Islander,Other (unmapped),10
+HEEDB,race,American Indian or Alaska Native; Declined; White,Other (unmapped),10
+HEEDB,race,Black or African American; Declined; White,Other (unmapped),10
+HEEDB,race,Black or African American; Other; Unavailable; White,Other (unmapped),10
+HEEDB,race,Black or African American; Declined; Other,Other (unmapped),9
+HEEDB,race,American Indian or Alaska Native; Asian; Black or African American; Native Hawaiian or Other Pacific Islander; Other; Unavailable; White,Other (unmapped),9
+HEEDB,race,Asian; Native Hawaiian or Other Pacific Islander; Other; White,Other (unmapped),8
+HEEDB,race,American Indian or Alaska Native; Native Hawaiian or Other Pacific Islander; White,Other (unmapped),8
+HEEDB,race,Asian; Black or African American; Other; White,Other (unmapped),7
+HEEDB,race,Black or African American; Native Hawaiian or Other Pacific Islander; Unavailable,Other (unmapped),7
+HEEDB,race,American Indian or Alaska Native; Black or African American; Declined,Other (unmapped),7
+HEEDB,race,Declined; Native Hawaiian or Other Pacific Islander; Other; Unavailable,Other (unmapped),7
+HEEDB,race,American Indian or Alaska Native; Asian; Black or African American; Declined,Other (unmapped),6
+HEEDB,race,MONGOLIAN,Other (unmapped),5
+HEEDB,race,American Indian or Alaska Native; Asian; Black or African American; White,Other (unmapped),4
+HEEDB,race,Black or African American; Hispanic or Latino,Other (unmapped),4
+HEEDB,race,American Indian or Alaska Native; Asian; Other,Other (unmapped),4
+HEEDB,race,Declined; Native Hawaiian or Other Pacific Islander; Other,Other (unmapped),3
+HEEDB,race,Native Hawaiian or Other Pacific Islander; Unavailable; White,Other (unmapped),3
+HEEDB,race,ESKIMO,Other (unmapped),2
+HEEDB,race,Asian; Black or African American; Unavailable,Other (unmapped),2
+HEEDB,race,Asian; Black or African American; Declined; Native Hawaiian or Other Pacific Islander; Other; Unavailable; White,Other (unmapped),2
+HEEDB,race,Asian; Other; Unavailable,Other (unmapped),2
+HEEDB,race,American Indian or Alaska Native; Asian; Other; White,Other (unmapped),1
+HEEDB,race,American Indian or Alaska Native; Black or African American; Declined; Other; White,Other (unmapped),1
+HEEDB,race,American Indian or Alaska Native; Other; Unavailable,Other (unmapped),1
+HEEDB,race,Hispanic or Latino; White,Other (unmapped),1
+HEEDB,race,American Indian or Alaska Native; Black or African American; Native Hawaiian or Other Pacific Islander; White,Other (unmapped),1
+HEEDB,race,American Indian or Alaska Native; Asian; Black or African American; Other; White,Other (unmapped),1
+HEEDB,race,Asian; Declined; Native Hawaiian or Other Pacific Islander; Other; Unavailable,Other (unmapped),1
