@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Build all paper figures, LaTeX tables, and CSVs directly into _EHJ_DH_NEW___AI_2027__Edit_Rate/generated.
 # Run from the repository root. Use --refresh-cache if source metadata changed.
-reviews=edit_rate_results
+reviews=htmls
 args=(
     --reviewers
     "$reviews/XT-112426-annotations-300.html"
@@ -11,7 +12,7 @@ args=(
     "$@"
 )
 
-# Explicit reviews or a portable analysis supply their own reviewer data.
+# Explicit reviews or a saved analysis directory supply their own reviewer data.
 for arg in "$@"; do
     case "${arg%%=*}" in
         --from-analysis|--analysis|--reviewers) args=("$@") ;;

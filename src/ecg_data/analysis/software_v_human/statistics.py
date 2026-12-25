@@ -17,6 +17,7 @@ from scipy import stats
 
 ALPHA = 0.05
 CATEGORIES = ("preferential", "factual", "uncertain")
+DAYS_PER_YEAR = 365.25
 DEFAULT_BOOTSTRAP = 2000
 DEFAULT_SEED = 0
 
@@ -60,6 +61,13 @@ def format_p(p_value):
     if p_value > 0.99:
         return "P > 0.99"
     return f"P = {p_value:.2f}"
+
+
+def format_ci_pct(ci):
+    """Format a Wilson CI dict as (pct, ci_low_pct, ci_high_pct) strings for CSV export."""
+    if not ci or ci.get("rate") is None:
+        return "", "", ""
+    return f"{100.0 * ci['rate']:.2f}", f"{100.0 * ci['ci_low']:.2f}", f"{100.0 * ci['ci_high']:.2f}"
 
 
 def wilson_ci(k, n, alpha=ALPHA):
@@ -300,7 +308,7 @@ def _newey_west_wls(x, y, weights, quarters, alpha=ALPHA):
     return fit
 
 
-def fit_quarterly_trend(bins, *, rate_key="rate", n_key="n", alpha=ALPHA, days_per_year=365.25):
+def fit_quarterly_trend(bins, *, rate_key="rate", n_key="n", alpha=ALPHA, days_per_year=DAYS_PER_YEAR):
     """Fit equal-weight OLS and volume-weighted Newey-West HAC-WLS to quarterly rates."""
     eligible = sorted(
         (row for row in bins if row["used"] and row.get(rate_key) is not None),
@@ -342,28 +350,6 @@ def fit_quarterly_trend(bins, *, rate_key="rate", n_key="n", alpha=ALPHA, days_p
     quarters = timestamps.astype("datetime64[M]").astype(int) // 3
     wls_hac = _newey_west_wls(x, y, weights, quarters, alpha=alpha)
     return {**ols, "wls_hac": wls_hac}
-
-
-def ols_confidence_band(x_grid, x_obs, y_obs, alpha=ALPHA):
-    """Pointwise 95% confidence band around the OLS mean regression line."""
-    x_obs = np.asarray(x_obs, dtype=float)
-    y_obs = np.asarray(y_obs, dtype=float)
-    x_grid = np.asarray(x_grid, dtype=float)
-    n_obs = len(x_obs)
-    if n_obs < 3 or np.ptp(x_obs) == 0:
-        return None
-
-    result = stats.linregress(x_obs, y_obs)
-    y_hat_obs = result.intercept + result.slope * x_obs
-    s_err = math.sqrt(float(np.sum((y_obs - y_hat_obs) ** 2)) / (n_obs - 2))
-    x_mean = float(np.mean(x_obs))
-    s_xx = float(np.sum((x_obs - x_mean) ** 2))
-    t_crit = float(stats.t.ppf(1.0 - alpha / 2.0, n_obs - 2))
-
-    y_pred = result.intercept + result.slope * x_grid
-    se_mean = s_err * np.sqrt(1.0 / n_obs + ((x_grid - x_mean) ** 2) / s_xx)
-    half = t_crit * se_mean
-    return y_pred, y_pred - half, y_pred + half
 
 
 def _bootstrap_ci(n_items, statistic_fn, *, strata=None, n_boot=DEFAULT_BOOTSTRAP, seed=DEFAULT_SEED, alpha=ALPHA):

@@ -1,22 +1,18 @@
-"""Analyse agreement between the model and physicians in the review sample."""
+"""Extract physician annotations and compute inter-rater and model agreement statistics."""
 
-import argparse
 import json
-from collections import Counter
 from html.parser import HTMLParser
 from itertools import combinations
-from pathlib import Path
 
 import numpy as np
 
+from ecg_data.analysis.software_v_human.edits import SOURCE_NAMES
 from ecg_data.analysis.software_v_human.statistics import (
     ALPHA,
     CATEGORIES,
     DEFAULT_BOOTSTRAP,
     DEFAULT_SEED,
     binary_classification_metrics,
-    format_p,
-    format_pct,
     majority_consensus,
     multi_rater_agreement,
     pairwise_agreement,
@@ -26,7 +22,6 @@ from ecg_data.analysis.software_v_human.statistics import (
     wilson_ci,
 )
 
-SOURCE_LABELS = {"agh": "AGH", "heedb_old": "HEEDB", "heedb_new": "HEEDB (new)"}
 LLM_STRATA = ("preferential", "factual")
 
 
@@ -100,32 +95,6 @@ def load_extracted_json(paths):
     return results
 
 
-def load_population_weights(paths):
-    """Read full-dataset LLM preferential/factual counts from statistics.json or summary.json."""
-    weights = {}
-    for path in paths:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        # statistics.json layout from plot_llm_edits.py
-        if "overall" in data and isinstance(data["overall"], dict):
-            for source, entry in data["overall"].items():
-                cats = entry.get("llm_categories", {})
-                if "preferential" in cats and "factual" in cats:
-                    weights[source] = {
-                        "preferential": int(cats["preferential"]["k"]),
-                        "factual": int(cats["factual"]["k"]),
-                    }
-            continue
-        # summary.json layout from llm_edits.py
-        for source, entry in data.items():
-            if isinstance(entry, dict) and "category_counts" in entry:
-                cats = entry["category_counts"]
-                weights[source] = {
-                    "preferential": int(cats.get("preferential", 0)),
-                    "factual": int(cats.get("factual", 0)),
-                }
-    return weights
-
-
 def _merge_annotators(results):
     names = [f"Annotator {i}" for i in range(1, len(results) + 1)]
     merged = {}
@@ -189,7 +158,6 @@ def _analyze_subset(rows, names, *, n_boot=DEFAULT_BOOTSTRAP, seed=DEFAULT_SEED,
     def _strata(items):
         return [(r["source"], r["model_category"]) for r in items]
 
-    # 1. Inter-physician reliability (only when >= 2 physicians).
     inter_physician = None
     if n_annotators >= 2:
         human_matrix = [r["human_labels"] for r in complete_rows]
@@ -218,7 +186,6 @@ def _analyze_subset(rows, names, *, n_boot=DEFAULT_BOOTSTRAP, seed=DEFAULT_SEED,
             "pairwise": pairwise,
         }
 
-    # 2. LLM vs. each individual physician.
     llm_vs_individual = {}
     row_strata = _strata(rows)
     for idx, name in enumerate(names):
@@ -233,7 +200,6 @@ def _analyze_subset(rows, names, *, n_boot=DEFAULT_BOOTSTRAP, seed=DEFAULT_SEED,
             ),
         }
 
-    # 3. LLM vs. Physician consensus (or single physician when n_annotators == 1).
     paired = [r for r in consensus_rows if r["model_category"] is not None]
     y_true = [r["consensus"] for r in paired]
     y_pred = [r["model_category"] for r in paired]
@@ -245,7 +211,6 @@ def _analyze_subset(rows, names, *, n_boot=DEFAULT_BOOTSTRAP, seed=DEFAULT_SEED,
     y_pred_dec = [r["model_category"] for r in decisive]
     decisive_strata = _strata(decisive)
 
-    # Physician majority labels within each sampled model stratum, overall and by edit type.
     def _stratum_summary(subset):
         complete = [r for r in subset if r["complete_humans"]]
         sub = [r for r in complete if r["consensus"] is not None]
@@ -299,7 +264,6 @@ def _analyze_subset(rows, names, *, n_boot=DEFAULT_BOOTSTRAP, seed=DEFAULT_SEED,
         "stuart_maxwell": stuart_maxwell_test(confusion["matrix"]),
     }
 
-    # 4. Post-stratified (population-weighted) validation when full-dataset LLM counts are supplied.
     post_stratified = None
     if population_weights:
         post_stratified = post_stratified_validation(
@@ -323,7 +287,7 @@ def _analyze_subset(rows, names, *, n_boot=DEFAULT_BOOTSTRAP, seed=DEFAULT_SEED,
 def analyze_results(results, *, n_boot=DEFAULT_BOOTSTRAP, seed=DEFAULT_SEED, population_weights=None):
     """Run full EHJ-DH statistical analysis overall and stratified by dataset."""
     names, rows = _merge_annotators(results)
-    sources = sorted({r["source"] for r in rows}, key=lambda s: (s not in SOURCE_LABELS, s))
+    sources = sorted({r["source"] for r in rows}, key=lambda s: (s not in SOURCE_NAMES, s))
 
     # Equal allocation by model label cannot undo deliberate sampling by changed term.
     if any("round-robin" in r.get("metadata", {}).get("sample", {}).get("method", "")
@@ -338,8 +302,6 @@ def analyze_results(results, *, n_boot=DEFAULT_BOOTSTRAP, seed=DEFAULT_SEED, pop
             sub_rows, names, n_boot=n_boot, seed=seed, population_weights=w
         )
 
-    # Dataset-specific estimates use the sampling strata for that dataset.
-    # Pooling only the two LLM labels would discard the dataset sampling weights.
     overall_weights = population_weights.get(sources[0]) if population_weights and len(sources) == 1 else None
     overall = _analyze_subset(
         rows, names, n_boot=n_boot, seed=seed, population_weights=overall_weights
@@ -358,217 +320,3 @@ def analyze_results(results, *, n_boot=DEFAULT_BOOTSTRAP, seed=DEFAULT_SEED, pop
         "overall": overall,
         "by_source": by_source,
     }, names, rows
-
-
-def _fmt_est(item):
-    if not item or item.get("estimate") is None:
-        return "N/A"
-    est = item["estimate"]
-    if item.get("ci_low") is None:
-        return f"{est:.2f}"
-    return f"{est:.2f} (95% CI {item['ci_low']:.2f}–{item['ci_high']:.2f})"
-
-
-def _fmt_ci_pct(ci):
-    if not ci or ci.get("rate") is None:
-        return "N/A"
-    n = ci["n"]
-    fmt = "{:.0f}" if n < 200 else "{:.1f}"
-    lo = fmt.format(100.0 * ci["ci_low"])
-    hi = fmt.format(100.0 * ci["ci_high"])
-    return f"{ci['k']}/{n} ({format_pct(ci['k'], n)}; 95% CI {lo}–{hi}%)"
-
-
-def format_report_text(stats_data):
-    """Format a concise, EHJ-ready statistical summary."""
-    meta = stats_data["metadata"]
-    lines = [
-        f"Annotators: {meta['n_annotators']} ({', '.join(meta['annotators'])})",
-        f"Bootstrap resamples: {meta['bootstrap_resamples']} (seed={meta['bootstrap_seed']}; two-sided alpha={meta['two_sided_alpha']})",
-    ]
-    sections = [("Overall", stats_data["overall"])] + [
-        (SOURCE_LABELS.get(src, src), block) for src, block in stats_data["by_source"].items()
-    ]
-    for title, block in sections:
-        lines.append(f"\n=== {title} (N={block['n_pairs']}, complete={block['n_complete_physicians']}, "
-                     f"consensus={block['n_consensus']}, no-consensus={block['n_no_consensus']}) ===")
-        if block["inter_physician"] is not None:
-            ip = block["inter_physician"]
-            t3 = ip["three_category"]
-            b2 = ip["binary_factual"]
-            lines.append(f"Inter-physician unanimous agreement: {_fmt_ci_pct(t3['unanimous_agreement'])}")
-            lines.append(f"Inter-physician Fleiss' kappa (3-cat): {_fmt_est(t3['fleiss_kappa'])} | "
-                         f"Gwet's AC1: {_fmt_est(t3['gwet_ac1'])}")
-            lines.append(f"Inter-physician Fleiss' kappa (factual vs other): {_fmt_est(b2['fleiss_kappa'])} | "
-                         f"Gwet's AC1: {_fmt_est(b2['gwet_ac1'])}")
-            for pair_name, pstat in ip["pairwise"].items():
-                lines.append(f"  {pair_name}: exact {_fmt_ci_pct(pstat['exact_agreement'])}; "
-                             f"Cohen's kappa {_fmt_est(pstat['cohen_kappa'])}; AC1 {_fmt_est(pstat['gwet_ac1'])}")
-
-        cons = block["llm_vs_consensus"]
-        a3 = cons["three_category_agreement"]
-        a2 = cons["decisive_two_category_agreement"]
-        bf = cons["binary_factual_all"]
-        mc = bf["mcnemar"]
-        sm = cons["stuart_maxwell"]
-        lines.append(f"LLM vs physician consensus (n={cons['n_compared']}):")
-        lines.append(f"  Exact agreement (unweighted): {_fmt_ci_pct(a3['exact_agreement'])}")
-        lines.append(f"  Cohen's kappa (3-cat): {_fmt_est(a3['cohen_kappa'])} | Gwet's AC1: {_fmt_est(a3['gwet_ac1'])}")
-        lines.append(f"  Cohen's kappa (decisive 2-cat, n={cons['n_decisive']}): {_fmt_est(a2['cohen_kappa'])} | "
-                     f"Gwet's AC1: {_fmt_est(a2['gwet_ac1'])}")
-        lines.append(f"  Within-sample factual metrics (stratified sample only) — Sens: {_fmt_ci_pct(bf['sensitivity'])}; "
-                     f"Spec: {_fmt_ci_pct(bf['specificity'])}; PPV: {_fmt_ci_pct(bf['ppv'])}; "
-                     f"NPV: {_fmt_ci_pct(bf['npv'])}; F1: {_fmt_est(bf['f1'])}")
-        if mc["n"]:
-            lines.append(f"  McNemar test in reviewed pairs: LLM-only={mc['fp']}, physician-only={mc['fn']}, "
-                         f"difference={mc['diff_pp']:+.1f} pp, {format_p(mc['p_value'])}")
-        if sm.get("p_value") is not None:
-            lines.append(f"  Marginal homogeneity (Stuart-Maxwell, 3-cat): chi2={sm['statistic']:.2f} "
-                         f"(df={sm['dof']}), {format_p(sm['p_value'])}")
-        lines.append("  Physician labels within each sampled LLM stratum:")
-        for stratum in LLM_STRATA:
-            st = cons["by_llm_stratum"][stratum]
-            parts = [f"{cat}: {_fmt_ci_pct(st[cat])}" for cat in CATEGORIES]
-            lines.append(f"    LLM={stratum} (n={st['n']}): " + " | ".join(parts))
-
-        if block["post_stratified"]:
-            ps = block["post_stratified"]
-            w_str = ", ".join(f"{s}={100 * w:.1f}%" for s, w in ps["stratum_weights"].items())
-            lines.append(f"  Post-stratified population-weighted estimates (weights: {w_str}):")
-            lines.append(f"    Weighted agreement: {_fmt_est(ps['exact_agreement'])} | "
-                         f"Weighted kappa: {_fmt_est(ps['cohen_kappa'])}")
-            lines.append(f"    Estimated consensus label proportions — Preferential: {_fmt_est(ps['adjusted_prevalence']['preferential'])}; "
-                         f"Factual: {_fmt_est(ps['adjusted_prevalence']['factual'])}; "
-                         f"Uncertain: {_fmt_est(ps['adjusted_prevalence']['uncertain'])}")
-            lines.append(f"    Weighted factual Sens: {_fmt_est(ps['factual_sensitivity'])}; "
-                         f"Spec: {_fmt_est(ps['factual_specificity'])}")
-    return "\n".join(lines)
-
-
-def plot_figure_4_agreement(stats_data, output):
-    """Show exact matches with physician majority by model label and preferential edit type."""
-    from ecg_data.analysis.software_v_human.plot_llm_edits import STYLE, plot_grouped_proportions
-    import matplotlib.pyplot as plt
-
-    overall_groups = []
-    for label in ("factual", "preferential"):
-        rows = {
-            source: block["llm_vs_consensus"]["by_llm_stratum"][label][label]
-            for source, block in stats_data["by_source"].items()
-        }
-        overall_groups.append((label.title(), rows))
-
-    sections = [
-        ("A   Model agreement with physician majority", "Model label", overall_groups),
-    ]
-    has_edit_types = all(
-        "by_llm_stratum_and_edit_type" in block["llm_vs_consensus"]
-        for block in stats_data["by_source"].values()
-    )
-    if has_edit_types:
-        pref_edit_groups = []
-        for edit_key, label in (
-            ("both", "Added and deleted"),
-            ("one_sided", "Added only or\ndeleted only"),
-        ):
-            rows = {
-                source: block["llm_vs_consensus"]["by_llm_stratum_and_edit_type"]["preferential"][edit_key]["preferential"]
-                for source, block in stats_data["by_source"].items()
-            }
-            pref_edit_groups.append((label, rows))
-        sections.append((
-            "B   Preferential model labels by edit type (exploratory)",
-            "Edit type",
-            pref_edit_groups,
-        ))
-
-    with plt.rc_context(STYLE):
-        plot_grouped_proportions(
-            sections, output,
-            outcome="Exact agreement",
-            counts="Matches",
-            count_format="{k}/{n}",
-            rate_heading="% (95% CI)",
-            show_ci_text=True,
-        )
-
-
-def print_reports(record):
-    for label, key in (("Software", "software_report"), ("Physician", "physician_report")):
-        items = record[key]
-        text = "Report not saved." if items is None else "\n".join(items) or "Empty report."
-        print(f"{label} report:\n{text}\n")
-
-
-def print_explanations(names, rows):
-    explained = [
-        r for r in rows if any((text or "").strip() for text in r["human_explanations"])
-    ]
-    print(f"\nPairs with annotator explanations: {len(explained)}")
-    for r in explained:
-        print(f"\nPair: source={r['source']}, file={r['file']}, pair_index={r['pair_index']}")
-        print_reports(r)
-        for name, label, explanation in zip(names, r["human_labels"], r["human_explanations"]):
-            print(f"{name} [{label or 'missing'}]:\n{explanation or '(no explanation)'}\n")
-        print(f"LLM [{r['model_category']}]:\n{r['model_explanation']}")
-        print("=" * 50)
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    src_group = parser.add_mutually_exclusive_group(required=True)
-    src_group.add_argument("--html", type=Path, nargs="+",
-                           help="One annotated HTML per annotator, in annotator order.")
-    src_group.add_argument("--json", type=Path, nargs="+",
-                           help="Previously extracted annotation JSON file(s).")
-    parser.add_argument("--output", type=Path,
-                        help="Extracted JSON path; defaults to first input with .json or .comparison.json.")
-    parser.add_argument("--population-summary", type=Path, nargs="+",
-                        help="Optional statistics.json or summary.json file(s) for post-stratified weighting.")
-    parser.add_argument("--figures-dir", type=Path,
-                        help="Output directory for Figure 4 (defaults to <output_dir>/figures).")
-    parser.add_argument("--no-plots", action="store_true", help="Skip generating Figure 4.")
-    parser.add_argument("--no-explanations", action="store_true",
-                        help="Do not print full per-pair annotator explanations to stdout.")
-    parser.add_argument("--bootstrap", type=int, default=DEFAULT_BOOTSTRAP,
-                        help=f"Bootstrap resamples for 95%% CIs (default: {DEFAULT_BOOTSTRAP}).")
-    parser.add_argument("--seed", type=int, default=DEFAULT_SEED,
-                        help=f"Random seed for bootstrap CIs (default: {DEFAULT_SEED}).")
-    args = parser.parse_args()
-
-    if args.html:
-        results = [extract(path) for path in args.html]
-        multiple = len(results) > 1
-        extracted = {"annotators": results} if multiple else results[0]
-        output = args.output or args.html[0].with_suffix(".comparison.json" if multiple else ".json")
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(json.dumps(extracted, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
-                          encoding="utf-8")
-        print(f"Saved extracted annotations: {output}")
-    else:
-        results = load_extracted_json(args.json)
-        output = args.output or args.json[0]
-
-    pop_weights = load_population_weights(args.population_summary) if args.population_summary else None
-    stats_data, names, rows = analyze_results(
-        results, n_boot=args.bootstrap, seed=args.seed, population_weights=pop_weights
-    )
-    stats_path = output.with_suffix(".stats.json")
-    stats_path.parent.mkdir(parents=True, exist_ok=True)
-    stats_path.write_text(json.dumps(stats_data, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
-                          encoding="utf-8")
-    print(f"Saved statistical summary: {stats_path}\n")
-    print(format_report_text(stats_data))
-
-    if not args.no_plots:
-        fig_dir = args.figures_dir or (output.parent / "figures")
-        fig_path = fig_dir / "Figure_4_physician_llm_agreement.png"
-        plot_figure_4_agreement(stats_data, fig_path)
-        print(f"\nSaved Figure 4: {fig_path} (and .pdf)")
-
-    if not args.no_explanations:
-        print_explanations(names, rows)
-
-
-if __name__ == "__main__":
-    main()

@@ -99,7 +99,7 @@ We conducted a retrospective observational study of two independent multi-decade
 
 AGH comprised 3,165,315 paired ECG reports recorded between 1997 and 2022, stored directly as lists of diagnostic text statements. HEEDB comprised 9,424,150 paired ECG reports recorded between 1980 and 2023, stored as diagnostic statement codes that we mapped to text strings using the database dictionary.\supercite{koscova2026harvard}
 
-{[ADD DEMOGRAPHIC INFO IF AVAILABLE LIKE SEX, RACE, AGE, NUMBER OF PHYSICIANS, NUMBER OF PATIENTS]}
+For both datasets, we extracted patient identifiers and baseline demographics (age, sex, and race) from the accompanying ECG metadata. At AGH, these fields were \texttt{PatientID}, \texttt{PatientAge}, \texttt{Gender}, and \texttt{Race}. In HEEDB, these fields were \texttt{BDSPPatientID}, \texttt{AgeAtAcquisition}, and \texttt{PatientRace}, with sex coalesced across three institutional columns (\texttt{Sex}, \texttt{SexDSC}, and \texttt{SexAssignedAtBirthDSC}) by selecting the first non-empty value. Pairs missing all three sex columns, or with missing or unrecorded age or race, remained in the cohort and were excluded only from the denominator of the corresponding demographic summary.
 
 \subsection{Report preparation}
 We treated each entry in a report as a \textit{statement} and applied identical preprocessing rules to both reports in every pair before comparison. First, we excluded pairs if either report was missing, was not stored as a list of text strings, or contained the phrase ``machine results only - see ed notes for md interpretation.''. We exclude interpretations with this phrase as it indicates the physician did not over-read the automated report. Second, because physicians routinely update or remove comparison lines referring to earlier tracings, we searched for six comparison phrases (such as ``no prior tracing''; Supplementary Section~S1.3) and removed the first matching statement along with all subsequent statements. Third, we removed all statements containing ``confirmed by''. Lastly, we converted all text to lower case, dropped blank entries, and kept the first occurrence of each duplicate statement. Pairs in which either report became empty after preprocessing were excluded.
@@ -144,7 +144,7 @@ To verify whether the LLM's semantic classifications aligned with clinical judge
 Physicians viewed both cleaned reports in full, with additions highlighted in green and deletions in orange, and applied the same three label definitions while blinded to the model's labels and explanations (Supplementary Section~S1.2). A \textit{physician majority} was defined as agreement between at least two of the three reviewers.
 
 \subsection{Statistical analysis}
-All retained report pairs were included in descriptive cohort analyses. We calculated 95\% Wilson score CIs for proportions because they remain well calibrated across extreme rates and smaller validation subgroups.
+All retained report pairs were included in descriptive cohort analyses. Continuous variables (age at ECG and ECGs per patient) were summarized as median and interquartile range (IQR), and categorical demographics (sex and race) as counts and percentages among retained pairs with non-missing known values. We calculated 95\% Wilson score CIs for proportions because they remain well calibrated across extreme rates and smaller validation subgroups.
 
 To examine long-term patterns, we computed quarterly rates of all edits, factual edits, and preferential edits among retained pairs for calendar quarters containing at least five pairs (excluding sparse edge quarters). Quarterly series used report edit dates at AGH (excluding missing dates and dates on or after 1 January 2030) and privacy-shifted acquisition dates in HEEDB.\supercite{koscova2026harvard} Because both trajectories varied non-linearly over several decades, we summarized temporal patterns descriptively rather than imposing a single linear slope.
 
@@ -197,7 +197,7 @@ Blinded triple-physician validation demonstrated both the capability and a well-
 These findings carry practical implications for both clinical quality auditing and the development of artificial intelligence (AI) ECG models. Emerging deep learning ECG systems aim to move beyond static rule-based criteria and reduce physician revision burden.\supercite{kashou2021artificial} First, statements with high edit rates and low retention---such as \textit{undetermined rhythm} and automated infarct calls---highlight concrete diagnostic weak points where automated ECG software and targeted waveform audits can have the greatest impact. Second, as researchers increasingly leverage large clinical ECG datasets to train or evaluate AI interpretation models, raw physician edits should not be treated naively as uniform diagnostic errors: semantic filtering separates true diagnostic corrections from institutional banners and formatting noise, while simple edit-type safeguards prevent added-only or deleted-only clinical edits from being misclassified as stylistic edits.
 
 \subsection{Limitations}
-This study has three main limitations. First, neither the LLM nor the reviewing physicians had access to ECG waveforms or clinical notes; consequently, our semantic labels capture whether report text changed in clinical meaning, not whether the automated or physician report was diagnostically correct, and unchanged reports can still contain errors. Second, all 300 physician-validated pairs involved a predefined statement, so validation agreement does not directly measure model performance within other-statement-only edits, and we evaluated a single open-weight LLM with one prompt. Third, differences in how the two health systems stored reports (free text at AGH vs code-mapped text in HEEDB) influenced statements outside the 69 predefined statements, and we lacked physician identifiers, off-hours indicators, software version logs, and patient clinical covariates examined by Chiu et al.,\supercite{ouyang_factors} precluding adjustment for case mix or physician-level practice patterns.
+This study has three main limitations. First, neither the LLM nor the reviewing physicians had access to ECG waveforms or clinical notes; consequently, our semantic labels capture whether report text changed in clinical meaning, not whether the automated or physician report was diagnostically correct, and unchanged reports can still contain errors. Second, all 300 physician-validated pairs involved a predefined statement, so validation agreement does not directly measure model performance within other-statement-only edits, and we evaluated a single open-weight LLM with one prompt. Third, differences in how the two health systems stored reports (free text at AGH vs code-mapped text in HEEDB) influenced statements outside the 69 predefined statements, and although we report baseline patient demographics (age, sex, and race), we lacked physician identifiers, off-hours indicators, software version logs, ECG measurements, and clinical comorbidity covariates examined by Chiu et al.,\supercite{ouyang_factors} precluding adjustment for case mix or physician-level practice patterns.
 
 \section{Conclusion}
 Across 12.2 million real-world ECGs from two independent health systems, physicians edited nearly two in five automated reports, with more than four in five edits representing genuine changes in clinical meaning rather than wording preference. Statement-level patterns highlighted persistent rule-based weaknesses in nonspecific rhythm and infarct calls alongside substantial editing outside fixed keyword lists. An open-weight LLM closely matched physician consensus on factual revisions and phrasing replacements, while exhibiting a clear, easily filterable weakness on added-only or deleted-only edits labelled preferential. Combining exact edit tracking with validated semantic classification provides a scalable framework for auditing automated ECG software and curating cleaner clinical supervision for next-generation AI ECG models.
@@ -229,8 +229,11 @@ None declared.
 \printbibliography[title={References}]
 
 \clearpage
-\begin{table}[htbp]\centering
-\caption{Automated ECG reports, physician edits, and large language model classifications by dataset.}\label{tab:cohort}
+\IfFileExists{generated/table_cohort.tex}{%
+\input{generated/table_cohort.tex}%
+}{%
+\begin{table}[htbp]\centering\small
+\caption{Automated ECG reports, patient demographics, physician edits, and large language model classifications by dataset.}\label{tab:cohort}
 \medskip
 \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}rr@{}}\toprule
 Characteristic & AGH & HEEDB \\
@@ -241,6 +244,17 @@ Excluded & 324,540 & 55,703 \\
 Retained & 2,840,775 & 9,368,447 \\
 Unique patients with identifiers & 768,124 & 2,033,976 \\
 ECGs per patient, median (IQR) & 2 (1--4) & 2 (1--4) \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Patient demographics among retained pairs}} \\
+Age (years), median (IQR) & {[TBD]} & {[TBD]} \\
+Sex, n (\%) & & \\
+\quad Female & {[TBD]} & {[TBD]} \\
+\quad Male & {[TBD]} & {[TBD]} \\
+Race, n (\%) & & \\
+\quad White & {[TBD]} & {[TBD]} \\
+\quad Black or African American & {[TBD]} & {[TBD]} \\
+\quad Asian & {[TBD]} & {[TBD]} \\
+\quad Other & {[TBD]} & {[TBD]} \\
 \midrule
 \multicolumn{3}{@{}l}{\textit{Among all retained pairs}} \\
 Unchanged & 1,759,742 (61.9\%) & 5,644,159 (60.2\%) \\
@@ -258,10 +272,11 @@ Preferential & 194,841 (18.0\%) & 356,192 (9.6\%) \\
 Uncertain & 0 (0.0\%) & 1 (<0.1\%) \\
 \bottomrule\end{tabular*}
 \par\medskip
-\begin{minipage}{\linewidth}\small
-Values are counts with percentages where shown. Patient counts and median (interquartile range [IQR]) ECGs per patient use retained pairs with patient identifiers (2,840,775 at AGH; 9,341,450 in HEEDB). Qwen3.8-27B classified 100\% of edited pairs, assigning one label per pair: \textit{factual} (clinical meaning changed), \textit{preferential} (clinical meaning unchanged), or \textit{uncertain} (insufficient information). Confidence intervals (CIs) use the Wilson score method. AGH, Allegheny General Hospital; ECG, electrocardiogram; HEEDB, Harvard--Emory ECG Database.
+\begin{minipage}{\linewidth}\footnotesize
+Values are counts with percentages where shown. Patient counts and median (interquartile range [IQR]) ECGs per patient use retained pairs with patient identifiers (2,840,775 at AGH; 9,341,450 in HEEDB). Demographic characteristics summarize retained pairs with non-missing known values (populated by \texttt{generated/table\_cohort.tex}). HEEDB sex coalesced \texttt{Sex}, \texttt{SexDSC}, and \texttt{SexAssignedAtBirthDSC}, excluding pairs missing all three from the sex denominator; unknown or unrecorded values were likewise excluded from each variable's denominator. Qwen3.8-27B classified 100\% of edited pairs, assigning one label per pair: \textit{factual} (clinical meaning changed), \textit{preferential} (clinical meaning unchanged), or \textit{uncertain} (insufficient information). Confidence intervals (CIs) use the Wilson score method. AGH, Allegheny General Hospital; ECG, electrocardiogram; HEEDB, Harvard--Emory ECG Database.
 \end{minipage}
-\end{table}
+\end{table}%
+}
 
 \clearpage
 \section*{Figure legends}

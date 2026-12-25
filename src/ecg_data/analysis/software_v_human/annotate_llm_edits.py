@@ -1,16 +1,55 @@
 """Export a term-balanced sample of saved LLM classifications for offline annotation."""
 
-import base64
 import hashlib
 import json
 import random
+from datetime import datetime, timezone
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
-from ecg_data.analysis.software_v_human.llm_edits import _count, _pair_id, summarize
-from ecg_data.analysis.software_v_human.plot_llm_edits import _plot_llm, _snapshot, _write_page
+from ecg_data.analysis.software_v_human.cohort import read_pairs
+from ecg_data.analysis.software_v_human.edits import CHANGE_NAMES, INPUT_NAMES, SOURCE_NAMES
+from ecg_data.analysis.software_v_human.llm_edits import SOURCES, _count, _pair_id, summarize
 from ecg_data.analysis.software_v_human.terms import TERMS
 from ecg_data.preprocess.config.load import get_config
+
+
+def _snapshot(root):
+    root = Path(root)
+    metadata = root / "run.json"
+    run = json.loads(metadata.read_text()) if metadata.exists() else {
+        "empty_reports": "unspecified", "undefined_ratio": None,
+    }
+    pairs, counts = [], {}
+
+    def collect(record):
+        _count(counts, record)
+        pairs.append(record)
+
+    incomplete = read_pairs(root / "pairs.jsonl", collect, sources=SOURCES.get(run.get("data_name"), SOURCE_NAMES))
+    return {
+        "run": run,
+        "pairs": pairs,
+        "incomplete_tail": incomplete,
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "summary": summarize(
+            counts,
+            empty_reports=run["empty_reports"],
+            undefined_ratio=run["undefined_ratio"],
+            **{key: run.get(key, ()) for key in ("truncate", "remove", "skip")},
+        ),
+        "names": {"source": SOURCE_NAMES, "change": CHANGE_NAMES, "input": INPUT_NAMES},
+    }
+
+
+def _write_page(snapshot, page, annotation_script=""):
+    template = Path(__file__).with_name("llm_edits.html").read_text()
+    payload = json.dumps(snapshot, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
+    page.write_text(
+        template.replace("/* ANNOTATION SCRIPT */", annotation_script)
+        .replace("<!-- SNAPSHOT -->", payload)
+    )
+    print(f"Saved {len(snapshot['pairs']):,} pairs to {page}")
+    return page
 
 
 def _balanced_sizes(counts, sample_size, rng):
@@ -122,18 +161,7 @@ def export_annotations(root, *, sample_size=200, seed=0, extra_roots=()):
     run = snapshot["run"]
     snapshot["summary"] = summarize(counts, empty_reports=run["empty_reports"],
                                     undefined_ratio=run["undefined_ratio"])
-
-    # Embed plots so the annotation HTML can be sent as one file.
     snapshot["figures"] = {}
-    with TemporaryDirectory() as directory:
-        for source, metrics in snapshot["summary"].items():
-            output = Path(directory) / source
-            _plot_llm({source: metrics}, output)
-            snapshot["figures"][source] = [
-                {"path": "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode(),
-                 "label": path.name.replace("_", " ")}
-                for path in sorted(output.glob("*.png"))
-            ]
 
     script = Path(__file__).with_name("llm_edits_annotation.js").read_text()
     print(f"Sampled {len(snapshot['pairs']):,} / {len(eligible):,} classified pairs (seed {seed}).")

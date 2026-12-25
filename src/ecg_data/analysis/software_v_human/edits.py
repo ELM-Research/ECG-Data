@@ -5,7 +5,24 @@ from ecg_data.analysis.software_v_human.reports import normalize_report
 NORMALIZATION = {"case": "lower", "duplicates": "collapse", "order": "ignore", "blanks": "drop"}
 INPUTS = ("nonempty", "software_empty", "physician_empty", "both_empty", "missing", "invalid", "skip_statement")
 CHANGES = ("unchanged", "added_only", "deleted_only", "both")
+EDIT_CHANGES = ("added_only", "deleted_only", "both")
 STATEMENTS = ("retained", "added", "deleted")
+SOURCE_NAMES = {"agh": "AGH", "heedb_old": "HEEDB"}
+CHANGE_NAMES = {
+    "unchanged": "Unchanged",
+    "added_only": "Added only",
+    "deleted_only": "Deleted only",
+    "both": "Added and deleted",
+}
+INPUT_NAMES = {
+    "software_empty": "Automated report empty only",
+    "physician_empty": "Physician report empty only",
+    "both_empty": "Both reports empty",
+    "missing": "Missing report",
+    "invalid": "Malformed report",
+    "skip_statement": "ED note phrase",
+}
+OTHER_CATEGORY = "Other statements only"
 
 
 def classify_change(added, deleted):
