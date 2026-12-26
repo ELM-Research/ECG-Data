@@ -14,18 +14,19 @@ Unique patients with identifiers & 768,124 & 2,033,976 \\
 ECGs per patient, median (IQR) & 2 (1--4) & 2 (1--4) \\
 \midrule
 \multicolumn{3}{@{}l}{\textit{Patient demographics among retained pairs}} \\
-Age (years), median (IQR) & 66.0 (53.0--77.0) & 24.0 (4.0--58.0) \\
+Age (years), median (IQR) & 66.0 (53.0--77.0) & 64.0 (51.5--75.1) \\
 Sex, n (\%) &  &  \\
 \quad Female & 1,445,448 (50.9\%) & 4,503,515 (48.2\%) \\
 \quad Male & 1,395,327 (49.1\%) & 4,846,143 (51.8\%) \\
 Race, n (\%) &  &  \\
-\quad White & 2,369,454 (85.8\%) & 6,771,642 (83.4\%) \\
-\quad Black or African American & 359,107 (13.0\%) & 996,389 (12.3\%) \\
-\quad Asian & 3,093 (0.1\%) & 192,510 (2.4\%) \\
+\quad White & 2,369,454 (85.8\%) & 6,804,793 (83.8\%) \\
+\quad Black or African American & 359,107 (13.0\%) & 1,001,036 (12.3\%) \\
+\quad Asian & 3,093 (0.1\%) & 193,322 (2.4\%) \\
 \quad Hispanic or Latino & 3,030 (0.1\%) & 3,618 (<0.1\%) \\
-\quad American Indian or Alaska Native & 5,567 (0.2\%) & 9,115 (0.1\%) \\
-\quad Native Hawaiian or Other Pacific Islander & 351 (<0.1\%) & 4,994 (<0.1\%) \\
-\quad Other & 21,297 (0.8\%) & 137,720 (1.7\%) \\
+\quad American Indian or Alaska Native & 5,567 (0.2\%) & 9,251 (0.1\%) \\
+\quad Native Hawaiian or Other Pacific Islander & 351 (<0.1\%) & 5,056 (<0.1\%) \\
+\quad Multiracial & 0 (0.0\%) & 35,318 (0.4\%) \\
+\quad Other & 21,297 (0.8\%) & 63,594 (0.8\%) \\
 \midrule
 \multicolumn{3}{@{}l}{\textit{Among all retained pairs}} \\
 Unchanged & 1,759,742 (61.9\%) & 5,644,159 (60.2\%) \\
@@ -43,7 +44,7 @@ Preferential & 194,841 (18.0\%) & 356,192 (9.6\%) \\
 Uncertain & 0 (0.0\%) & 1 (<0.1\%) \\
 \bottomrule\end{tabular*}
 \par\medskip
-\begin{minipage}{\linewidth}\footnotesize Values are counts with percentages where shown. Patient counts and median (interquartile range [IQR]) ECGs per patient use retained pairs with patient identifiers (2,840,775 at AGH; 9,341,450 in HEEDB). Demographic characteristics summarize retained pairs with non-missing known values: age (2,840,721 at AGH; 9,457 in HEEDB), sex (2,840,775 at AGH; 9,349,658 in HEEDB), and race (2,761,899 at AGH; 8,115,988 in HEEDB). HEEDB sex coalesced \texttt{Sex}, \texttt{SexDSC}, and \texttt{SexAssignedAtBirthDSC}, excluding pairs missing all three from the sex denominator; unknown or unrecorded values were likewise excluded from each variable's denominator. Qwen3.8-27B classified 100\% of edited pairs, assigning one label per pair: \textit{factual} (clinical meaning changed), \textit{preferential} (clinical meaning unchanged), or \textit{uncertain} (insufficient information). Confidence intervals (CIs) use the Wilson score method. AGH, Allegheny General Hospital; ECG, electrocardiogram; HEEDB, Harvard--Emory ECG Database.\end{minipage}
+\begin{minipage}{\linewidth}\footnotesize Values are counts with percentages where shown. Patient counts and median (interquartile range [IQR]) ECGs per patient use retained pairs with patient identifiers (2,840,775 at AGH; 9,341,450 in HEEDB). Demographic characteristics summarize retained pairs with non-missing known values: age (2,840,721 at AGH; 7,252,655 in HEEDB), sex (2,840,775 at AGH; 9,349,658 in HEEDB), and race (2,761,899 at AGH; 8,115,988 in HEEDB). HEEDB sex coalesced \texttt{Sex}, \texttt{SexDSC}, and \texttt{SexAssignedAtBirthDSC}, excluding pairs missing all three from the sex denominator; unknown or unrecorded values were likewise excluded from each variable's denominator. Qwen3.8-27B classified 100\% of edited pairs, assigning one label per pair: \textit{factual} (clinical meaning changed), \textit{preferential} (clinical meaning unchanged), or \textit{uncertain} (insufficient information). Confidence intervals (CIs) use the Wilson score method. AGH, Allegheny General Hospital; ECG, electrocardiogram; HEEDB, Harvard--Emory ECG Database.\end{minipage}
 \end{table}
 
 \clearpage
