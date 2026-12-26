@@ -4,7 +4,7 @@ import bisect
 import csv
 import math
 import re
-from collections import Counter, defaultdict
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -27,6 +27,12 @@ AGH_AGE_FIELD = "PatientAge"
 AGH_SEX_FIELD = "Gender"
 AGH_RACE_FIELD = "Race"
 
+# Default unit for bare numeric age fields by dataset:
+# AGH PatientAge is in years; HEEDB AgeAtAcquisition is in days (Koscova et al., 2026).
+AGE_UNITS_BY_SOURCE = {
+    "agh": "years",
+    "heedb_old": "days",
+}
 AGE_MIN_YEARS = 0.0
 AGE_MAX_YEARS = 120.0
 AGE_BIN_SCALE = 10  # Tenths of a year: lossless for integer ages, <= 0.05 yr error for decimals.
@@ -260,24 +266,62 @@ def coalesce_sex(*values) -> str | None:
     return first_non_empty
 
 
+def _normalize_race_token(token: str) -> tuple[str | None, bool]:
+    """Map one race token to (category_or_unknown, is_unmapped)."""
+    key = _canonical_key(token)
+    if not key or key in MISSING_TOKENS:
+        return None, False
+    if key in UNKNOWN_TOKENS:
+        return "unknown", False
+    if key in RACE_MAP:
+        return RACE_MAP[key], False
+    return "Other", True
+
+
 def normalize_race(value) -> tuple[str | None, str | None, bool]:
-    """Map raw race text to (category, cleaned_raw, is_unmapped)."""
+    """Map raw race text to (category, cleaned_raw, is_unmapped).
+
+    Splits semicolon-delimited multi-value entries (used in HEEDB PatientRace),
+    ignoring unknown/declined tokens when a known race is present and mapping
+    two or more distinct known categories to Multiracial.
+    """
     raw = clean_text(value)
     if raw is None:
         return None, None, False
-    key = _canonical_key(raw)
-    if key in UNKNOWN_TOKENS:
-        return "unknown", raw, False
-    if key in RACE_MAP:
-        return RACE_MAP[key], raw, False
-    return "Other", raw, True
+    if ";" not in raw:
+        category, unmapped = _normalize_race_token(raw)
+        return category, raw, unmapped
+
+    categories = set()
+    saw_unknown = False
+    any_unmapped = False
+    for part in raw.split(";"):
+        category, unmapped = _normalize_race_token(part)
+        if category is None:
+            continue
+        if category == "unknown":
+            saw_unknown = True
+            continue
+        categories.add(category)
+        any_unmapped = any_unmapped or unmapped
+
+    if not categories:
+        return ("unknown", raw, False) if saw_unknown else (None, None, False)
+    if len(categories) == 1:
+        return next(iter(categories)), raw, any_unmapped
+    return "Multiracial", raw, any_unmapped
 
 
-def parse_age(value) -> tuple[float | None, str, str | None]:
+def parse_age(value, *, default_unit: str = "years") -> tuple[float | None, str, str | None]:
     """Parse age in years into (age_years, status, cleaned_raw).
 
-    status is 'valid', 'missing', or 'invalid'.
+    default_unit ('years' or 'days') applies to bare numeric values; explicit
+    string units (e.g. '65 years', '30 days') and HIPAA top-codes ('>89', '90+')
+    take precedence. status is 'valid', 'missing', or 'invalid'.
     """
+    if default_unit not in ("years", "days"):
+        raise ValueError(f"Unsupported default_unit: {default_unit!r}")
+
     if value is None or isinstance(value, bool):
         return None, "missing", None
 
@@ -285,9 +329,12 @@ def parse_age(value) -> tuple[float | None, str, str | None]:
         numeric = float(value)
         if math.isnan(numeric):
             return None, "missing", None
-        if not math.isfinite(numeric) or not (AGE_MIN_YEARS <= numeric <= AGE_MAX_YEARS):
+        if not math.isfinite(numeric):
             return None, "invalid", str(value)
-        return numeric, "valid", str(value)
+        years = numeric / DAYS_PER_YEAR if default_unit == "days" else numeric
+        if not (AGE_MIN_YEARS <= years <= AGE_MAX_YEARS):
+            return None, "invalid", str(value)
+        return years, "valid", str(value)
 
     raw = clean_text(value)
     if raw is None:
@@ -295,15 +342,16 @@ def parse_age(value) -> tuple[float | None, str, str | None]:
     if _canonical_key(raw) in UNKNOWN_TOKENS:
         return None, "missing", None
 
-    numeric = _parse_age_string(raw)
-    if numeric is None or not math.isfinite(numeric) or not (AGE_MIN_YEARS <= numeric <= AGE_MAX_YEARS):
+    years = _parse_age_string(raw, default_unit=default_unit)
+    if years is None or not math.isfinite(years) or not (AGE_MIN_YEARS <= years <= AGE_MAX_YEARS):
         return None, "invalid", raw
-    return numeric, "valid", raw
+    return years, "valid", raw
 
 
-def _parse_age_string(raw: str) -> float | None:
+def _parse_age_string(raw: str, *, default_unit: str = "years") -> float | None:
     try:
-        return float(raw)
+        numeric = float(raw)
+        return numeric / DAYS_PER_YEAR if default_unit == "days" else numeric
     except ValueError:
         pass
 
@@ -354,6 +402,7 @@ def _quantiles_from_bins(bins: Counter, probabilities=(0.25, 0.50, 0.75)):
 
 @dataclass
 class _SourceDemographics:
+    age_unit: str = "years"
     included: int = 0
     age_n: int = 0
     age_missing: int = 0
@@ -384,7 +433,7 @@ class _SourceDemographics:
         self._add_race(race)
 
     def _add_age(self, value):
-        age_years, status, raw = parse_age(value)
+        age_years, status, raw = parse_age(value, default_unit=self.age_unit)
         if status == "missing":
             self.age_missing += 1
             return
@@ -481,12 +530,16 @@ class DemographicCounts:
     """Stream-aggregate per-ECG age, sex, and race summaries without storing records."""
 
     def __init__(self):
-        self._sources = defaultdict(_SourceDemographics)
+        self._sources = {}
 
     def add(self, source: str, *, age, sex, race):
         if source not in SOURCE_NAMES:
             return
-        self._sources[source].add(age, sex, race)
+        bucket = self._sources.get(source)
+        if bucket is None:
+            bucket = _SourceDemographics(age_unit=AGE_UNITS_BY_SOURCE[source])
+            self._sources[source] = bucket
+        bucket.add(age, sex, race)
 
     def summarize(self) -> dict:
         return {

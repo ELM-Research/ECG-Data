@@ -57,7 +57,7 @@ from ecg_data.preprocess.config.load import load_config
 HEED_ROOT = Path("/p01/whan/data/HEED")  # Metadata location in the reference analysis.
 MIN_N = 5
 # Bump when cached counts or their analysis change; styling can reuse them.
-ANALYSIS_VERSION = 6
+ANALYSIS_VERSION = 7
 
 
 @dataclass
