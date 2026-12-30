@@ -1,18 +1,18 @@
 dataset,variable,raw_value,normalized_category,count
-AGH,sex,FEMALE,Female,1445448
-AGH,sex,MALE,Male,1395327
-AGH,race,CAUCASIAN,White,2369454
-AGH,race,BLACK,Black or African American,359107
-AGH,race,UNKNOWN,unknown,78876
-AGH,race,OTHER,Other,20286
-AGH,race,AMERICAN INDIAN,American Indian or Alaska Native,5567
-AGH,race,ASIAN,Asian,3093
-AGH,race,HISPANIC,Hispanic or Latino,3030
-AGH,race,ORIENTAL,Other (unmapped),968
-AGH,race,PACIFIC ISLANDER,Native Hawaiian or Other Pacific Islander,305
+AGH,sex,FEMALE,Female,1430284
+AGH,sex,MALE,Male,1381727
+AGH,race,CAUCASIAN,White,2345737
+AGH,race,BLACK,Black or African American,354766
+AGH,race,UNKNOWN,unknown,78698
+AGH,race,OTHER,Other,19996
+AGH,race,AMERICAN INDIAN,American Indian or Alaska Native,5544
+AGH,race,HISPANIC,Hispanic or Latino,3025
+AGH,race,ASIAN,Asian,2914
+AGH,race,ORIENTAL,Other (unmapped),967
+AGH,race,PACIFIC ISLANDER,Native Hawaiian or Other Pacific Islander,276
 AGH,race,HAWAIIAN,Native Hawaiian or Other Pacific Islander,46
 AGH,race,ESKIMO,Other (unmapped),23
-AGH,race,MONGOLIAN,Other (unmapped),20
+AGH,race,MONGOLIAN,Other (unmapped),19
 HEEDB,sex,Male,Male,4347782
 HEEDB,sex,Female,Female,4034880
 HEEDB,sex,MALE,Male,498361
