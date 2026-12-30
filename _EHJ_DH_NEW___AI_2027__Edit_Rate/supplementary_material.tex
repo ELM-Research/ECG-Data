@@ -55,7 +55,7 @@
     linkcolor=blue!55!black,
     urlcolor=blue!55!black,
     citecolor=blue!55!black,
-    pdftitle={Supplementary Material -- What physicians change in automated electrocardiogram reports -- A study of 12.2 million recordings},
+    pdftitle={Supplementary Material -- Beyond Physician Edits in Automated ECG Reports},
     pdfauthor={William Han; Chaojing Duan; Xiarepati Tieliwaerdi; Michael A. Rosenberg; Ding Zhao; Emerson Liu}
 }
 
@@ -83,8 +83,7 @@
 
 \title{%
     {\large\normalfont Supplementary Material}\\[0.8em]
-    \bfseries What physicians change in automated electrocardiogram reports\\[0.25em]
-    \normalfont\large A study of 12.2 million recordings
+    \bfseries Beyond Physician Edits in Automated ECG Reports
 }
 \author[1]{William Han\thanks{Corresponding author. Email: \href{mailto:wjhan@andrew.cmu.edu}{wjhan@andrew.cmu.edu}}}
 \author[2]{Chaojing Duan}
@@ -111,13 +110,13 @@
 
 \section{Supplementary methods}
 \label{sec:s-methods}
-We matched report statements verbatim after cleaning. Supplementary Table~\ref{tab:ecg-terms} lists the 69 predefined ECG statements grouped into nine clinical categories. Throughout the supplementary tables and figures, \textit{factual} denotes a change in clinical meaning, \textit{preferential} denotes unchanged clinical meaning (wording or formatting only), and \textit{uncertain} denotes insufficient text information to decide.
+We matched statements exactly after cleaning both reports. Supplementary Table~\ref{tab:ecg-terms} lists the 69 predefined ECG statements in nine clinical categories. Each edited pair received one label. A \textit{factual} edit changed the clinical interpretation. A \textit{preferential} edit preserved clinical meaning. An \textit{uncertain} label meant that the report text alone was insufficient to decide.
 
 \input{tables/supp/terms}
 \FloatBarrier
 
 \clearpage
-\subsection{Prompt for the large language model}
+\subsection{Prompt for the large language model (LLM)}
 \begin{tcolorbox}[colback=white, colframe=black, sharp corners, boxrule=0.5mm]
 \raggedright
 
@@ -207,7 +206,7 @@ Please report technical problems or suspected preprocessing errors to the coordi
 \clearpage
 \subsection{Report preparation rules}
 \label{sec:s-cleaning}
-We excluded pairs if either original report was missing, was not stored as a list of text strings, or contained the phrase ``machine results only - see ed notes for md interpretation.'' (ignoring capitalisation). To remove comparisons with prior ECGs, we searched for six serial-comparison phrases (ignoring capitalisation, matched anywhere in a statement; the trailing comma in the first phrase was part of the search) and removed the first matching statement together with all subsequent statements:
+We excluded pairs if either report was missing, was not a list of text strings, or contained the phrase ``machine results only - see ed notes for md interpretation.'' We ignored capitalisation when matching phrases. To remove comparisons with prior ECGs, we deleted the first statement containing any of the following six phrases and all statements that followed it. The comma in the first phrase was part of the search.
 \begin{itemize}[leftmargin=*, nosep]
     \item ``when compared to the prior tracing of,''
     \item ``when compared with ecg of''
@@ -220,15 +219,27 @@ We then removed statements containing ``confirmed by'', converted text to lower 
 
 \subsection{Statistical details}
 \label{sec:s-statistics}
-All cohort analyses included every retained report pair without imputation; missing dates, patient identifiers, or demographic fields affected only summaries requiring those fields. Proportions are accompanied by 95\% Wilson score confidence intervals.
+We used all retained pairs without filling in missing values. A missing date, patient identifier, or demographic value affected only analyses that required it. All confidence intervals (CIs) and hypothesis tests were two-sided at \(\alpha = 0.05\). We used 95\% Wilson CIs for proportions. To account for repeated ECGs within patients, we also computed patient-clustered sandwich 95\% CIs for overall edit rates and LLM factual percentages among retained pairs with patient identifiers.
 
-\paragraph{Comparing factual percentages across datasets.}
-To assess how much of the raw difference in factual classifications between Allegheny General Hospital (AGH) and the Harvard--Emory ECG Database (HEEDB) reflected statement mix rather than clinical editing, we partitioned edited pairs into two mutually exclusive groups: pairs in which at least one of the 69 predefined statements changed, and pairs confined to other statements only. We averaged the two datasets' group proportions with equal weight (52.4\% predefined statement edited and 47.6\% other statements only) and applied those shared weights to each dataset's group-specific factual rates.
+\paragraph{Patient identifiers and demographics.}
+At Allegheny General Hospital (AGH), we used \texttt{PatientID}, \texttt{PatientAge}, \texttt{Gender}, and \texttt{Race}. In the Harvard--Emory ECG Database (HEEDB), we used \texttt{BDSPPatientID}, \texttt{AgeAtAcquisition}, and \texttt{PatientRace}. For sex in HEEDB, we used the first known value in \texttt{Sex}, \texttt{SexDSC}, or \texttt{SexAssignedAtBirthDSC}, in that order.
 
-\paragraph{Physician validation sample and agreement.}
-We sampled 300 edited pairs (75 factual-labelled and 75 preferential-labelled per dataset, without replacement; random seed~0) to balance triple-physician review workload with precision (maximum 95\% Wilson interval half-width of 11 percentage points per stratum). Within each stratum, pairs were cycled across the 69 predefined statements in random order, prioritising statements present in both model-label groups; the single uncertain model label in HEEDB was excluded from sampling, while physicians remained free to select uncertain.
+AGH recorded age in years. We converted HEEDB ages from days to years by dividing by 365.25. We excluded ages outside 0--120~years from age summaries. We calculated medians and interquartile ranges from ages rounded to the nearest 0.1~year.
 
-We measured inter-physician reliability across all 300 fully rated pairs using unanimous agreement and Fleiss' \(\kappa\), and evaluated model agreement against the physician majority (\(\ge 2\) of 3 reviewers) using exact agreement (95\% Wilson confidence intervals) and Cohen's \(\kappa\). Percentile 95\% confidence intervals for \(\kappa\) and Gwet's first-order agreement coefficient (AC1; included as a prevalence-resistant complement to \(\kappa\) because uncertain ratings were rare) were estimated from 2,000 bootstrap resamples stratified by dataset and model label. In an exploratory post hoc analysis prompted by the between-dataset difference in preferential agreement, we stratified model--majority agreement by edit type (added and deleted vs added only or deleted only).
+We used the same race categories in both datasets. For HEEDB entries with multiple values, we split the entry at each semicolon and ignored unknown or declined values if a known value was present. We classified entries with two or more distinct known categories as \textit{Multiracial}. We grouped three older labels (\texttt{ORIENTAL}, \texttt{ESKIMO}, \texttt{MONGOLIAN}) under \textit{Other}. The category \textit{Hispanic or Latino} came from the recorded race field. We excluded missing, unknown, declined, or invalid values only from the relevant summary.
+
+\paragraph{Quarterly edit rates.}
+We used report edit dates before 1 January 2030 at AGH and privacy-shifted ECG acquisition dates in HEEDB. We excluded missing dates and quarters with fewer than five report pairs. The denominator for each rate was the number of retained pairs in that quarter.
+
+\paragraph{Comparing LLM labels across datasets.}
+We grouped edited pairs according to whether a predefined statement changed or only other statements changed. For each group, we averaged its percentage of edited pairs across the two datasets, giving each dataset equal weight. We then calculated a weighted average of the percentages classified as factual in each dataset, using the same weights for both datasets (52.4\% for \textit{predefined statement edited} and 47.6\% for \textit{other statements only}).
+
+\paragraph{Physician review and agreement.}
+We sampled 75 pairs per dataset and LLM label (factual or preferential) without replacement, using random seed~0. This gave each physician 300 pairs to review and a maximum 95\% Wilson CI half-width of about 11 percentage points per group. Within each group, we sampled in turn from the 69 predefined statements in random order, prioritising statements with both labels. We drew from the remaining eligible pairs at random as needed. We excluded the one pair the LLM labelled uncertain, but physicians could assign any of the three labels.
+
+We measured unanimous agreement and Fleiss' \(\kappa\) across all 300 pairs. We calculated exact agreement, Cohen's \(\kappa\), and the Stuart--Maxwell test of paired marginal homogeneity for pairs in which at least two physicians agreed, comparing the LLM label with the physician majority. Because uncertain labels were rare, we also calculated Gwet's first-order agreement coefficient (AC1). We used 2,000 bootstrap samples stratified by dataset and LLM label to estimate 95\% percentile CIs for \(\kappa\) and AC1.
+
+Agreement on preferential labels differed between datasets. In an exploratory post hoc analysis, we compared agreement when physicians both added and deleted statements with agreement for additions or deletions alone.
 
 \clearpage
 \section{Supplementary results}
@@ -237,11 +248,20 @@ We measured inter-physician reliability across all 300 fully rated pairs using u
 \paragraph{Exclusions.}
 At Allegheny General Hospital (AGH), we excluded 324,338 pairs because the report referred readers to emergency department notes, 2 pairs because only the automated report was empty, and 200 pairs because only the physician report was empty. In the Harvard--Emory ECG Database (HEEDB), only the automated report was empty in 11,785 pairs, only the physician report was empty in 33,159, and both were empty in 10,759.
 
-\paragraph{Patient identifiers and dates.}
-All 2,840,775 retained pairs at AGH had a patient identifier; in HEEDB, 9,341,450 of 9,368,447 retained pairs had a patient identifier and 26,997 did not. Two pairs at AGH and nine in HEEDB were excluded from the quarterly time series because they could not be assigned to an eligible quarter with at least five pairs.
+\paragraph{Patient identifiers, clustering, and dates.}
+All 2,840,775 retained pairs at AGH had a patient identifier. In HEEDB, 9,341,450 of 9,368,447 pairs had an identifier and 26,997 did not. Among pairs with patient identifiers, patient-clustered sandwich 95\% CIs were 38.0--38.2\% at AGH (38.1\%) and 39.8--39.9\% in HEEDB (39.9\%) for the overall edit rate, and 81.9--82.1\% at AGH (82.0\%) and 90.4--90.5\% in HEEDB (90.4\%) for the percentage of edits classified as factual. Two pairs at AGH and nine in HEEDB fell in quarters with fewer than five pairs and were excluded from the quarterly analysis.
 
-\paragraph{Semantic classifications across datasets.}
-Qwen3.8-27B classified all 4,805,321 edited pairs (100\% coverage). Among edits confined to other statements only, the model classified 443,129 of 635,643 pairs (69.7\%) as factual at AGH and 1,013,861 of 1,358,500 (74.6\%) in HEEDB. At AGH, deleting ``\texttt{*** age and gender specific ecg analysis ***}'' as the sole edit accounted for 96,079 of 194,841 preferential labels (49.3\%). Across both datasets, edits confined to other statements only accounted for 537,153 of 551,033 preferential labels (97.5\%). Applying the shared statement-group weights in Supplementary Section~S1.4 yielded factual percentages of 85.3\% at AGH and 87.7\% in HEEDB (reducing the raw 8.5 percentage-point gap to 2.4 percentage points, computed before rounding).
+\paragraph{Demographic completeness and summary statistics.}
+At AGH, age was valid for 2,840,721 pairs (more than 99.9\%). The other 54 recorded ages were 121--125~years. Mean age was 63.7~years (standard deviation [SD] 17.3, range 0.0--120.0). Sex was known for all pairs. Race was known for 2,761,899 pairs (97.2\%) and unknown for 78,876 (2.8\%). The \textit{Other} category included 1,011 entries with older labels (968 \texttt{ORIENTAL}, 23 \texttt{ESKIMO}, 20 \texttt{MONGOLIAN}).
+
+In HEEDB, age was available for 7,252,655 pairs (77.4\%) and missing for 2,115,792 (22.6\%). Mean age was 62.5~years (SD 18.3, range 0.0--89.9). Sex was known for 9,349,658 pairs (99.8\%) and missing from all three fields for 18,789 (0.2\%). Race was known for 8,115,988 pairs (86.6\%), missing for 1,246,482 (13.3\%), and unknown for 5,977 (less than 0.1\%). The \textit{Other} category included 263 entries with older labels (256 \texttt{ORIENTAL}, 5 \texttt{MONGOLIAN}, 2 \texttt{ESKIMO}).
+
+\paragraph{LLM classifications across datasets.}
+When only other statements changed, the LLM classified 443,129 of 635,643 edited pairs at AGH (69.7\%) and 1,013,861 of 1,358,500 in HEEDB (74.6\%) as factual. This group accounted for 537,153 of the 551,033 preferential labels across both datasets (97.5\%).
+
+At AGH, deleting the heading ``\texttt{*** age and gender specific ecg analysis ***}'' alone accounted for 96,079 of 194,841 preferential labels (49.3\%).
+
+After weighting both datasets as described in Supplementary Section~S1.4, we found that the LLM classified 85.3\% of edits at AGH and 87.7\% in HEEDB as factual. The difference fell from 8.5 to 2.4 percentage points. We calculated both differences before rounding.
 
 \begin{table}[htbp]\centering\small
 \caption{Edit types and large language model classifications by dataset.}\label{tab:s-edit-type}
@@ -264,9 +284,9 @@ Added and deleted & 2,761,753 (29.5\%) & \shortstack{44,982 (1.6\%) \\ 1.6--1.6}
 \end{table}
 
 \begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
-\caption{Physician ratings in the 300-pair validation sample by dataset and model label.}\label{tab:s-reviews}
+\caption{Physician ratings in the 300-pair review sample by dataset and LLM label.}\label{tab:s-reviews}
 \begin{tabular}{@{}lccccccc@{}}\toprule
-Dataset & Model label & Sampled & Incomplete & Split & Factual & Preferential & Uncertain \\
+Dataset & LLM label & Sampled & Incomplete & Split & Factual & Preferential & Uncertain \\
 \midrule
 AGH & Factual & 75 & 0 & 0 & 65 & 9 & 1 \\
 AGH & Preferential & 75 & 0 & 0 & 8 & 66 & 1 \\
@@ -278,25 +298,25 @@ HEEDB & Preferential & 75 & 0 & 1 & 37 & 36 & 1 \\
 \end{table}
 
 \begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
-\caption{Agreement among physicians and between the large language model and the physician majority.}\label{tab:s-agreement}
+\caption{Agreement among physicians and between the LLM and the physician majority.}\label{tab:s-agreement}
 \begin{tabular}{@{}lcccc@{}}\toprule
 Dataset & Comparison & Pairs & \(\kappa\) & Gwet's AC1 \\
 \midrule
-Overall & Physicians & 300 & 0.59 (95\% CI 0.52 to 0.65) & 0.72 (95\% CI 0.67 to 0.76) \\
-Overall & Model vs majority & 298 & 0.60 (95\% CI 0.52 to 0.68) & 0.73 (95\% CI 0.67 to 0.79) \\
-AGH & Physicians & 150 & 0.65 (95\% CI 0.56 to 0.74) & 0.75 (95\% CI 0.69 to 0.81) \\
-AGH & Model vs majority & 150 & 0.75 (95\% CI 0.64 to 0.84) & 0.83 (95\% CI 0.76 to 0.90) \\
-HEEDB & Physicians & 150 & 0.48 (95\% CI 0.36 to 0.58) & 0.69 (95\% CI 0.62 to 0.76) \\
-HEEDB & Model vs majority & 148 & 0.45 (95\% CI 0.33 to 0.57) & 0.64 (95\% CI 0.55 to 0.72) \\
+Overall & Physicians & 300 & 0.59 (95\% CI 0.52--0.65) & 0.72 (95\% CI 0.67--0.76) \\
+Overall & LLM vs majority & 298 & 0.60 (95\% CI 0.52--0.68) & 0.73 (95\% CI 0.67--0.79) \\
+AGH & Physicians & 150 & 0.65 (95\% CI 0.56--0.74) & 0.75 (95\% CI 0.69--0.81) \\
+AGH & LLM vs majority & 150 & 0.75 (95\% CI 0.64--0.84) & 0.83 (95\% CI 0.76--0.90) \\
+HEEDB & Physicians & 150 & 0.48 (95\% CI 0.36--0.58) & 0.69 (95\% CI 0.62--0.76) \\
+HEEDB & LLM vs majority & 148 & 0.45 (95\% CI 0.33--0.57) & 0.64 (95\% CI 0.55--0.72) \\
 \bottomrule\end{tabular}
 \par\smallskip
-\begin{minipage}{\linewidth}\footnotesize Fleiss' \(\kappa\) summarizes three-physician agreement on all 300 fully rated pairs; Cohen's \(\kappa\) compares the model with the physician majority on the 298 pairs with a majority decision. Gwet's first-order agreement coefficient (AC1) provides a prevalence-resistant complement to \(\kappa\) given the rarity of uncertain labels. Confidence intervals (CIs) are 95\% percentile intervals from 2,000 bootstrap resamples stratified by dataset and model label. AGH, Allegheny General Hospital; HEEDB, Harvard--Emory ECG Database.\end{minipage}
+\begin{minipage}{\linewidth}\footnotesize Fleiss' \(\kappa\) measures agreement among the three physicians. Cohen's \(\kappa\) compares the LLM with the physician majority. We calculated 95\% confidence intervals (CIs) for both measures and for Gwet's first-order agreement coefficient (AC1) using 2,000 bootstrap samples stratified by dataset and LLM label. AGH, Allegheny General Hospital. HEEDB, Harvard--Emory ECG Database. LLM, large language model.\end{minipage}
 \end{table}
 
 \begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
-\caption{Agreement between the large language model and the physician majority by edit type (exploratory post hoc analysis).}\label{tab:s-review-edit-type}
+\caption{Agreement between the LLM and the physician majority by edit type (exploratory post hoc analysis).}\label{tab:s-review-edit-type}
 \begin{tabular}{@{}llcccccc@{}}\toprule
-Model label & Edit type & Sampled & Majority & \shortstack{Factual \\ (unan.)} & \shortstack{Preferential \\ (unan.)} & \shortstack{Uncertain \\ (unan.)} & \shortstack{Match \\ (95\% CI)} \\
+LLM label & Edit type & Sampled & Majority & \shortstack{Factual \\ (unan.)} & \shortstack{Preferential \\ (unan.)} & \shortstack{Uncertain \\ (unan.)} & \shortstack{Match \\ (95\% CI)} \\
 \midrule
 \multicolumn{8}{l}{\textbf{AGH}} \\
 Factual & Added only & 5 & 5 & 4 (2) & 1 (0) & 0 (0) & 4/5 (80\%, 38--96) \\
@@ -314,33 +334,35 @@ Preferential & Deleted only & 2 & 2 & 2 (0) & 0 (0) & 0 (0) & 0/2 (0\%, 0--66) \
 Preferential & Added and deleted & 25 & 25 & 3 (2) & 21 (19) & 1 (0) & 21/25 (84\%, 65--94) \\
 \bottomrule\end{tabular}
 \par\smallskip
-\begin{minipage}{\linewidth}\footnotesize Majority counts pairs for which at least two of the three physicians agreed (excluding the two three-way split pairs). Counts of unanimous three-physician decisions appear in parentheses (unan.). Match gives exact agreement between the model and physician majority with 95\% Wilson confidence intervals (CI). AGH, Allegheny General Hospital; HEEDB, Harvard--Emory ECG Database.\end{minipage}
+\begin{minipage}{\linewidth}\footnotesize Majority counts pairs for which at least two of the three physicians agreed (excluding the two three-way split pairs). Counts of unanimous three-physician decisions appear in parentheses (unan.). Match gives exact agreement between the LLM and the physician majority with 95\% Wilson confidence intervals (CI). AGH, Allegheny General Hospital; HEEDB, Harvard--Emory ECG Database.\end{minipage}
 \end{table}
 
 \FloatBarrier
-\paragraph{Physician validation breakdown.}
-Overall exact agreement between Qwen3.8-27B and the physician majority was 87\% at AGH (131/150, 95\% CI 81--92\%) and 72\% in HEEDB (107/148, 95\% CI 65--79\%). Among the 60 disagreements, the model assigned preferential while the physician majority chose factual in 45 pairs, the reverse occurred in 12 pairs, and the physician majority chose uncertain in 3 pairs. Among preferential-labelled pairs with a majority decision, added-only or deleted-only edits represented 17\% at AGH (13/75) versus 66\% in HEEDB (49/74).
+\paragraph{Agreement with the physician majority.}
+The LLM agreed with the physician majority on 87\% of pairs at AGH (131/150, 95\% CI 81--92\%) and 72\% in HEEDB (107/148, 95\% CI 65--79\%). In 45 of the 60 disagreements, the LLM labelled the pair preferential and the physician majority labelled it factual. The reverse occurred in 12 pairs. The physician majority labelled the remaining three pairs uncertain. Marginal disagreement between the LLM and the physician majority was significant overall (Stuart--Maxwell \(P < 0.0001\)) and in HEEDB (37 vs. 3 discordant factual/preferential pairs; \(P < 0.0001\)), but not at AGH (8 vs. 9; \(P = 0.36\)).
+
+Of the pairs with a preferential LLM label and a majority decision, 13/75 at AGH (17\%) and 49/74 in HEEDB (66\%) involved additions or deletions alone. The physician majority labelled 41 of these 62 pairs factual (7/13 at AGH and 34/49 in HEEDB).
 
 \paragraph{Clinical categories.}
-Across the nine clinical categories (Supplementary Figure~\ref{fig:s-clinical_categories}), category edit rates varied across both findings and datasets: for \textit{ECG measurements / patterns}, the edit rate was 15.6\% at AGH (83,639/536,953) and 48.2\% in HEEDB (1,293,718/2,685,075); for \textit{Ischaemia related}, 25.3\% (167,199/661,676) and 43.2\% (507,158/1,173,027); and for \textit{Specific disease patterns}, 57.7\% (14,742/25,564) and 31.8\% (15,943/50,206). The model classified over 99\% of edits as factual in eight of the nine clinical categories, and 95.8\% (AGH) and 97.7\% (HEEDB) in \textit{Sinus rhythm}.
+At AGH, category edit rates ranged from 10.5\% for \textit{Sinus rhythm} to 57.7\% for \textit{Specific disease patterns}. In HEEDB, they ranged from 16.6\% for \textit{Abnormal rhythms} to 48.2\% for \textit{ECG measurements / patterns}. In both datasets, the LLM classified over 99\% of edited pairs as factual in eight of the nine categories. For \textit{Sinus rhythm}, it classified 95.8\% as factual at AGH and 97.7\% in HEEDB (Supplementary Figure~\ref{fig:s-clinical_categories}).
 
 \paragraph{Individual predefined statements.}
-Supplementary Data~S1 (\texttt{statement\_results.csv}) provides full counts, percentages, and 95\% Wilson confidence intervals for all 69 predefined statements in both datasets. Statement edit rates use report pairs containing the statement in either report; statement retention rates use automated reports containing the statement; and factual percentages use edited pairs classified as factual or preferential. Blank cells denote undefined ratios (zero denominator).
+Supplementary Data~S1 (\texttt{statement\_results.csv}) gives counts, percentages, and 95\% Wilson CIs for all 69 predefined statements. The statement edit rate uses pairs containing the statement in either report. The statement retention rate uses automated reports containing it. The percentage classified as factual uses edited pairs labelled factual or preferential. A blank cell indicates a zero denominator.
 
 \paragraph{Other statements only.}
-Two of the 69 predefined statements never appeared verbatim at AGH and 14 never appeared verbatim in HEEDB. Among edited pairs confined to other statements only (Supplementary Figure~\ref{fig:s-other}), the most frequently edited statements were the age-and-gender heading at AGH (121,384 pairs; 19.1\% factual) and standalone full stops in HEEDB (434,674 pairs; 80.9\% factual), alongside clinical findings phrased outside the 69 predefined statements such as \textit{nonspecific T wave abnormality} and \textit{prolonged QT}.
+Two predefined statements never appeared verbatim at AGH and 14 never appeared verbatim in HEEDB. When only other statements changed, the most frequent edits involved the age and gender heading at AGH (121,384 pairs) and a standalone full stop in HEEDB (434,674 pairs). The LLM classified 19.1\% and 80.9\% of these pairs as factual, respectively (Supplementary Figure~\ref{fig:s-other}). These labels apply to the whole pair, which could include other changes. For example, deleting the heading was the only change in 96,093 of the 121,384 AGH pairs. Physicians also added or deleted \textit{prolonged QT} in 26,045 pairs at AGH and 46,226 in HEEDB when none of the 69 predefined statements changed. In HEEDB's \texttt{diagnoses\_dictionary.csv}, codes~446 (\texttt{IRB-RVE}) and~701 (\texttt{SMI-LAE}) map literally to a full stop (\texttt{.}), and electrode or lead codes map to single letters (including code~1548 to \texttt{m} and code~1579 to \texttt{d}), explaining why \texttt{.} (434,674 pairs), \texttt{d} (136,127), and \texttt{m} (133,994) appear among the most edited statements. In addition, upstream HEEDB text-to-code encoding frequently co-assigns groups of related codes to the same report---such as all six serial T-wave comparison codes (1214--1219, each changed in 126,963--128,724 pairs) alongside territory-specific T-wave ischaemia codes (1145--1181)---producing the near-identical counts in Supplementary Figure~\ref{fig:s-other}B.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.92\linewidth]{generated/clinical_categories.pdf}
-\caption{Category edit rates and large language model factual classifications across the nine clinical categories and edits confined to other statements only. Panel A shows the category edit rate among report pairs containing any statement in the category (not applicable to other statements only, N/A*). Panel B shows the percentage of edited report pairs in each group classified as factual at the report level. A report pair can contribute to multiple clinical categories. Most 95\% Wilson confidence intervals are narrower than the markers. AGH, Allegheny General Hospital; ECG, electrocardiogram; HEEDB, Harvard--Emory ECG Database.}\label{fig:s-clinical_categories}
+\caption{Edit rates and LLM classifications by clinical category. Panel A shows the category edit rate among pairs with any statement in the category. This rate does not apply to \textit{other statements only} (N/A*). Panel B shows the percentage of edited pairs in each group that the LLM classified as factual. A pair can contribute to multiple categories. Most 95\% Wilson confidence intervals are narrower than the markers. AGH, Allegheny General Hospital. HEEDB, Harvard--Emory ECG Database. LLM, large language model.}\label{fig:s-clinical_categories}
 \par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} Two-panel dot plot comparing AGH (red circles) and HEEDB (slate squares). In Panel A, category edit rates were highest for specific disease patterns at AGH (57.7\%) and ECG measurements / patterns in HEEDB (48.2\%). In Panel B, factual classifications exceeded 99\% in eight of nine categories, were 95.8\% (AGH) and 97.7\% (HEEDB) for sinus rhythm, and fell to 69.7\% (AGH) and 74.6\% (HEEDB) for other statements only.\end{minipage}
 \end{figure}
 
 \clearpage
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth,height=0.81\textheight,keepaspectratio]{generated/other_statements.pdf}
-\caption{The 20 most frequently edited statements in each dataset among edited pairs confined to other statements only (none of the 69 predefined statements changed). Bars show the percentage of other-statement-only edited pairs in which each statement was added or deleted, coloured by the report-level model label (factual or preferential). Right-hand columns report the number of edited pairs and percentage classified as factual. Report pairs can contribute to multiple rows; long statements are truncated. AGH, Allegheny General Hospital; HEEDB, Harvard--Emory ECG Database.}\label{fig:s-other}
-\par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} Stacked horizontal bar charts for AGH (Panel A) and HEEDB (Panel B). The most frequently edited statements were the age-and-gender heading at AGH (121,384 pairs) and a standalone full stop in HEEDB (434,674 pairs), alongside diagnostic statements such as nonspecific T wave abnormality and summary lines such as abnormal ECG and normal ECG.\end{minipage}
+\caption{The 20 most frequently edited statements in each dataset when none of the 69 predefined statements changed. Bars show the percentage of these pairs in which physicians added or deleted each statement. Colours indicate the LLM label for the whole pair. The columns give the number of pairs and the percentage classified as factual. A pair can appear in multiple rows. Long statements are shortened. AGH, Allegheny General Hospital. HEEDB, Harvard--Emory ECG Database. LLM, large language model.}\label{fig:s-other}
+\par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} Stacked horizontal bar charts for AGH (Panel A) and HEEDB (Panel B). The most frequently edited statements were the age and gender heading at AGH (121,384 pairs) and a standalone full stop in HEEDB (434,674 pairs), alongside diagnostic statements such as nonspecific T wave abnormality and summary lines such as abnormal ECG and normal ECG.\end{minipage}
 \end{figure}
 
 \ifSupplementaryBibliography

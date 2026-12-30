@@ -546,6 +546,182 @@ def plot_other_statements(rows, output, *, top_k=20):
     return True
 
 
+def _quarter_span(first_q, last_q):
+    if not first_q or not last_q:
+        return ""
+    y1, y2 = first_q[:4], last_q[:4]
+    return y1 if y1 == y2 else f"{y1}–{y2}"
+
+
+def plot_agh_software_and_overreaders(agh_metadata, output, *, min_version_n=1000, min_physician_n=100):
+    """Supplementary figure: AGH edit rates by software version and physician-level variation."""
+    if not agh_metadata:
+        return False
+
+    sw = (agh_metadata.get("software_versions") or {}).get("versions") or []
+    ov = agh_metadata.get("overreaders") or {}
+    physicians = ov.get("physicians") or []
+    if not sw and not physicians:
+        return False
+
+    versions = [v for v in sw if v["n"] >= min_version_n]
+    if not versions:
+        versions = list(sw)
+    if len(versions) > 15:
+        versions = sorted(versions, key=lambda v: (-v["n"], v["version"]))[:15]
+        versions.sort(key=lambda v: (v["first_quarter"] or "9999", -v["n"], v["version"]))
+
+    phys_key = f"min_{min_physician_n}"
+    phys_block = (ov.get("by_min_volume") or {}).get(phys_key) or (ov.get("by_min_volume") or {}).get("min_1")
+    active_min_n = phys_block["min_ecgs"] if phys_block else 1
+    eligible_phys = [p for p in physicians if p["retained"] >= active_min_n]
+
+    has_sw = bool(versions)
+    has_ov = bool(eligible_phys and phys_block)
+    if not (has_sw or has_ov):
+        return False
+
+    panels = int(has_sw) + int(has_ov)
+    h_sw = max(2.6, 0.42 * len(versions) + 1.0) if has_sw else 0.0
+    h_ov = 2.9 if has_ov else 0.0
+    heights = [h for h in (h_sw, h_ov) if h > 0]
+    fig, axes = plt.subplots(
+        panels, 1,
+        figsize=(8.2, sum(heights) + 0.5),
+        gridspec_kw={"height_ratios": heights} if panels > 1 else None,
+        squeeze=False,
+        layout="constrained",
+    )
+    ax_iter = iter(axes[:, 0])
+    panel_idx = 0
+
+    if has_sw:
+        ax = next(ax_iter)
+        specs = (
+            ("edit_rate", INK, "All edits", "o", -0.18),
+            ("factual_rate_of_retained", RED_FACT, "Factual edits", "s", 0.0),
+            ("preferential_rate_of_retained", BLUE_PREF, "Preferential edits", "^", 0.18),
+        )
+        for row in range(len(versions)):
+            if row % 2 == 1:
+                ax.axhspan(row - 0.5, row + 0.5, color="#F9FAFB", zorder=0)
+        for key, color, label, marker, dy in specs:
+            for row, item in enumerate(versions):
+                ci = item[key]
+                if not ci or ci["rate"] is None:
+                    continue
+                y = row + dy
+                ax.hlines(y, 100 * ci["ci_low"], 100 * ci["ci_high"], color=color, linewidth=1.6, zorder=3)
+                ax.plot(100 * ci["rate"], y, marker, ms=5.5, color=color, zorder=4)
+        labels = []
+        for item in versions:
+            span = _quarter_span(item["first_quarter"], item["last_quarter"])
+            meta = f"{span}, n={item['n']:,}" if span else f"n={item['n']:,}"
+            labels.append(f"{item['version']}\n({meta})")
+        ax.set(xlim=(-2, 102), xticks=(0, 25, 50, 75, 100),
+               yticks=range(len(versions)), ylim=(len(versions) - 0.5, -0.5))
+        ax.set_yticklabels(labels, fontsize=9.0)
+        ax.xaxis.set_major_formatter(PercentFormatter())
+        ax.set_xlabel("Edited (% of retained AGH pairs)")
+        ax.set_title(
+            f"{chr(65 + panel_idx)}   AGH edit rates by analysis software version",
+            loc="left", fontsize=11.2, fontweight="bold", pad=24,
+        )
+        _clean_ax(ax, axis="x")
+        handles = [
+            Line2D([], [], color=c, marker=m, markersize=5.5, linestyle="none", label=lbl)
+            for _, c, lbl, m, _ in specs
+        ]
+        ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.0, 1.01),
+                  ncol=3, frameon=False, fontsize=9.2, columnspacing=1.2, handletextpad=0.3)
+        panel_idx += 1
+
+    if has_ov:
+        ax = next(ax_iter)
+        metric_specs = [
+            ("edit_rate", "any_edit", "All edits\n(% of ECGs)", INK),
+            ("factual_rate", "factual_of_retained", "Factual edits\n(% of ECGs)", RED_FACT),
+            ("preferential_rate", "preferential_of_retained", "Preferential edits\n(% of ECGs)", BLUE_PREF),
+            ("preferential_share", "preferential_of_edited", "Preferential share\n(% of edits)", SLATE),
+        ]
+        distributions = []
+        y_labels = []
+        colors = []
+        annotations = []
+        icc_map = phys_block.get("icc") or {}
+        for m_key, icc_key, label, color in metric_specs:
+            if m_key == "preferential_share":
+                vals = [
+                    100.0 * p[m_key]["rate"]
+                    for p in eligible_phys
+                    if p["classified"] >= active_min_n and p[m_key]["rate"] is not None
+                ]
+            else:
+                vals = [
+                    100.0 * p[m_key]["rate"]
+                    for p in eligible_phys
+                    if p[m_key]["rate"] is not None
+                ]
+            if not vals:
+                continue
+            distributions.append(vals)
+            y_labels.append(label)
+            colors.append(color)
+            s_key = "preferential_share_of_edited" if m_key == "preferential_share" else m_key
+            dist_sum = phys_block.get(s_key)
+            icc_val = icc_map.get(icc_key)
+            med_txt = (
+                f"{dist_sum['median']:.1f}% ({dist_sum['q1']:.1f}–{dist_sum['q3']:.1f}%)"
+                if dist_sum else ""
+            )
+            icc_txt = f"ICC {icc_val:.2f}" if icc_val is not None else ""
+            annotations.append(f"{med_txt}  |  {icc_txt}" if med_txt and icc_txt else med_txt or icc_txt)
+
+        y_pos = list(range(len(distributions)))
+        for row in y_pos:
+            if row % 2 == 1:
+                ax.axhspan(row - 0.5, row + 0.5, color="#F9FAFB", zorder=0)
+        bp = ax.boxplot(
+            distributions, positions=y_pos, vert=False, widths=0.45,
+            patch_artist=True, showfliers=False,
+            medianprops={"color": "white", "linewidth": 2.0},
+            whiskerprops={"color": MUTED, "linewidth": 1.2},
+            capprops={"color": MUTED, "linewidth": 1.2},
+        )
+        for patch, color in zip(bp["boxes"], colors):
+            patch.set_facecolor(color)
+            patch.set_edgecolor(color)
+            patch.set_alpha(0.75)
+
+        rng_offsets = [((i % 7) - 3) * 0.04 for i in range(len(eligible_phys))]
+        for row, (vals, color) in enumerate(zip(distributions, colors)):
+            ys = [row + rng_offsets[i % len(rng_offsets)] for i in range(len(vals))]
+            ax.scatter(vals, ys, s=12, color=color, alpha=0.35, edgecolors="none", zorder=3)
+            if annotations[row]:
+                ax.text(103.5, row, annotations[row], va="center", ha="left",
+                        fontsize=8.8, color=INK, clip_on=False)
+
+        ax.set(xlim=(-2, 102), xticks=(0, 25, 50, 75, 100),
+               yticks=y_pos, ylim=(len(y_pos) - 0.5, -0.5))
+        ax.set_yticklabels(y_labels, fontsize=9.5)
+        ax.xaxis.set_major_formatter(PercentFormatter())
+        ax.set_xlabel("Per-physician rate (%)")
+        ax.set_title(
+            f"{chr(65 + panel_idx)}   Variation across AGH overreading physicians "
+            f"(n = {len(eligible_phys):,} with ≥{active_min_n:,} ECGs)",
+            loc="left", fontsize=11.2, fontweight="bold", pad=20,
+        )
+        ax.annotate(
+            "Median (IQR)  |  ICC", (1.015, 1.0), xycoords="axes fraction",
+            xytext=(0, 4), textcoords="offset points",
+            va="bottom", ha="left", fontsize=8.8, fontweight="bold", color=SLATE,
+        )
+        _clean_ax(ax, axis="x")
+
+    _save_figure(fig, output)
+    return True
+
+
 def generate_paper_figures(output, stats, trends, reviews):
     """Render all main and supplementary figures directly into output."""
     output = Path(output)
@@ -555,6 +731,10 @@ def generate_paper_figures(output, stats, trends, reviews):
         plot_statement_highlights(stats["terms"], output / "statement_highlights.pdf")
         if stats.get("other_statements"):
             plot_other_statements(stats["other_statements"], output / "other_statements.pdf", top_k=20)
+        if stats.get("agh_metadata"):
+            plot_agh_software_and_overreaders(
+                stats["agh_metadata"], output / "software_and_overreaders.pdf",
+            )
         if any(b["used"] for series in trends["overall"].values() for b in series["bins"]):
             plot_quarterly_edits(trends["overall"], output / "quarterly_edits.pdf")
         if reviews and reviews["overall"]["n_consensus"]:

@@ -15,6 +15,7 @@ from ecg_data.analysis.software_v_human.analyze_annotations import (
 )
 from ecg_data.analysis.software_v_human.cohort import (
     HEED_ROOT,
+    POST_HOC_SKIP_PHRASES,
     classification_path,
     collect_results,
     export_tables,
@@ -271,6 +272,23 @@ def _cohort_table(stats):
         rows.append(_row("Unique patients with identifiers", *patient_cells))
         rows.append(_row("ECGs per patient, median (IQR)", *iqrs))
 
+    agh_ov = (stats.get("agh_metadata") or {}).get("overreaders") or {}
+    if agh_ov.get("n_physicians"):
+        dist = agh_ov.get("ecgs_per_physician") or {}
+        agh_iqr = (
+            f"{_fmt_count_quantile(dist['median'])} "
+            f"({_fmt_count_quantile(dist['q1'])}--{_fmt_count_quantile(dist['q3'])})"
+            if dist.get("median") is not None else "---"
+        )
+        rows.append(_row(
+            "Unique overreading physicians",
+            *(f"{agh_ov['n_physicians']:,}" if s == "agh" else "---" for s in SOURCE_NAMES),
+        ))
+        rows.append(_row(
+            "ECGs per physician, median (IQR)",
+            *(agh_iqr if s == "agh" else "---" for s in SOURCE_NAMES),
+        ))
+
     rows.extend(_demographic_rows(demographics))
 
     rows.extend([
@@ -305,6 +323,11 @@ def _cohort_table(stats):
         notes.append(
             "Patient counts and median (interquartile range [IQR]) ECGs per patient use retained pairs "
             f"with patient identifiers ({pat_note})."
+        )
+    if agh_ov.get("n_physicians"):
+        notes.append(
+            f"Physician counts at AGH use {agh_ov['known']:,} retained pairs with overreader identifiers; "
+            "HEEDB does not include physician identifiers."
         )
     demo_parts = []
     has_heedb_sex = False
@@ -738,7 +761,7 @@ def write_review_edit_type_data(path, reviews):
                     ])
 
 
-def cohort_statistics(refresh_cache):
+def cohort_statistics(refresh_cache, *, post_hoc_skip=POST_HOC_SKIP_PHRASES):
     module = Path(__file__).resolve().parent
     configs = ("llm_edits_sglang.yaml", "llm_edits_sglang2.yaml")
     paths = [classification_path(module.parent / "config" / name) for name in configs]
@@ -747,6 +770,7 @@ def cohort_statistics(refresh_cache):
         paths, TERMS, cache=cache, refresh_cache=refresh_cache,
         heed_root=Path(os.environ.get("HEED_ROOT", HEED_ROOT)),
         agh_patient_field=os.environ.get("AGH_PATIENT_FIELD", "PatientID"), workers=8,
+        post_hoc_skip=post_hoc_skip,
     )
     trends = quarterly_statistics(cohort.times, cohort.results, TERMS)
     return cohort.statistics(trends, TERMS), trends
@@ -802,7 +826,12 @@ def load_reviews(paths, analysis, stats):
 
     eligible = sum(item["llm_categories"][label]["k"]
                    for item in stats["overall"].values() for label in CATEGORIES[:2])
-    if reviews["metadata"]["sample"].get("eligible_pairs", eligible) != eligible:
+    post_hoc_eligible = sum(
+        (stats["metadata"].get("post_hoc_excluded") or {}).get(source, {}).get(label, 0)
+        for source in stats["overall"] for label in CATEGORIES[:2]
+    )
+    expected_eligible = eligible + post_hoc_eligible
+    if reviews["metadata"]["sample"].get("eligible_pairs", expected_eligible) != expected_eligible:
         raise ValueError("The number of eligible edits in the review sample differs from the cohort.")
     return reviews
 
@@ -864,6 +893,7 @@ def write_bundle(output, stats, trends, reviews):
             "agreement.pdf",
             "statement_highlights.pdf",
             "other_statements.pdf",
+            "software_and_overreaders.pdf",
             "quarterly_edits.pdf",
             "physician_agreement_by_edit.pdf",
             "table_cohort.tex",
@@ -873,6 +903,9 @@ def write_bundle(output, stats, trends, reviews):
             "tables/table_other_statements.csv",
             "tables/table_demographics.csv",
             "tables/table_demographics_raw.csv",
+            "tables/table_software_versions.csv",
+            "tables/table_overreaders.csv",
+            "tables/table_overreader_summary.csv",
         )
         for name in optional:
             if not (staging / name).exists():
@@ -893,9 +926,18 @@ def main():
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT,
                         help=f"Output directory inside the paper (default: {DEFAULT_OUTPUT}).")
     parser.add_argument("--reviewers", type=Path, nargs="+", help="Three matching annotated HTMLs or extracted JSON.")
+    parser.add_argument("--extra-skip", nargs="+", default=(),
+                        help="Additional case-insensitive phrases to exclude post hoc from pairs.jsonl.")
+    parser.add_argument("--no-post-hoc-skip", action="store_true",
+                        help="Disable default post-hoc ED-note skip phrases.")
     args = parser.parse_args()
+    post_hoc_skip = (() if args.no_post_hoc_skip else POST_HOC_SKIP_PHRASES) + tuple(args.extra_skip)
     try:
-        stats, trends = load_cohort(args.analysis) if args.analysis else cohort_statistics(args.refresh_cache)
+        stats, trends = (
+            load_cohort(args.analysis)
+            if args.analysis
+            else cohort_statistics(args.refresh_cache, post_hoc_skip=post_hoc_skip)
+        )
         stats["statement_coverage"] = statement_coverage(stats)
         reviews = load_reviews(args.reviewers, args.analysis, stats)
         write_bundle(args.output, stats, trends, reviews)
@@ -910,6 +952,11 @@ def main():
             print(f"{name} has no linked patients. Check source identifiers and rerun with --refresh-cache.")
         if not (stats.get("demographics", {}).get(source) or {}).get("included"):
             print(f"{name} has no demographics. Check source metadata and rerun with --refresh-cache.")
+    agh_meta = stats.get("agh_metadata") or {}
+    if not (agh_meta.get("software_versions") or {}).get("known"):
+        print("AGH has no AnalysisSoftwareVersion coverage. Check source JSONs and rerun with --refresh-cache.")
+    if not (agh_meta.get("overreaders") or {}).get("known"):
+        print("AGH has no OverreaderID coverage. Check source JSONs and rerun with --refresh-cache.")
     print(f"Paper outputs written to: {args.output}")
 
 

@@ -2385,11 +2385,9 @@
     <bcf:citekey order="14" intorder="1">koscova2026harvard</bcf:citekey>
     <bcf:citekey order="15" intorder="1">fleiss</bcf:citekey>
     <bcf:citekey order="16" intorder="1">gwet</bcf:citekey>
-    <bcf:citekey order="17" intorder="1">ouyang_factors</bcf:citekey>
-    <bcf:citekey order="18" intorder="1">han2026thirty</bcf:citekey>
-    <bcf:citekey order="19" intorder="1">ouyang_factors</bcf:citekey>
-    <bcf:citekey order="20" intorder="1">kashou2021artificial</bcf:citekey>
-    <bcf:citekey order="21" intorder="1">ouyang_factors</bcf:citekey>
+    <bcf:citekey order="17" intorder="1">han2026thirty</bcf:citekey>
+    <bcf:citekey order="17" intorder="2">ouyang_factors</bcf:citekey>
+    <bcf:citekey order="18" intorder="1">ouyang_factors</bcf:citekey>
   </bcf:section>
   <!-- SORTING TEMPLATES -->
   <bcf:sortingtemplate name="none">

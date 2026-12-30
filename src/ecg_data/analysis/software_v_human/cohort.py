@@ -15,6 +15,12 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
+from ecg_data.analysis.software_v_human.software_overreaders import (
+    AGH_OVERREADER_FIELD,
+    AGH_SOFTWARE_VERSION_FIELD,
+    AghMetadataCounts,
+    write_agh_metadata_csvs,
+)
 from ecg_data.analysis.software_v_human.demographics import (
     AGH_AGE_FIELD,
     AGH_RACE_FIELD,
@@ -57,7 +63,57 @@ from ecg_data.preprocess.config.load import load_config
 HEED_ROOT = Path("/p01/whan/data/HEED")  # Metadata location in the reference analysis.
 MIN_N = 5
 # Bump when cached counts or their analysis change; styling can reuse them.
-ANALYSIS_VERSION = 7
+ANALYSIS_VERSION = 8
+# Additional AGH ED-note deferral variants excluded post hoc from saved pairs.jsonl.
+POST_HOC_SKIP_PHRASES = (
+    "see ed notes for md interpretation",
+    "see ed t-system notes for md interpretation",
+    "see emergency department report for ekg results",
+)
+
+
+def _normalize_skip_phrases(phrases):
+    return tuple(dict.fromkeys(p.strip().lower() for p in (phrases or ()) if p and p.strip()))
+
+
+def _record_statements(record):
+    statements = []
+    for key in ("software_report", "physician_report"):
+        vals = record.get(key)
+        if vals:
+            statements.extend(vals)
+    if statements:
+        return statements
+    for key in ("retained", "added", "deleted"):
+        vals = record.get(key)
+        if vals:
+            statements.extend(vals)
+    return statements
+
+
+def _matches_skip_phrases(record, skip_phrases):
+    if not skip_phrases or record.get("change") is None:
+        return False
+    return any(
+        phrase in statement.lower()
+        for statement in _record_statements(record)
+        for phrase in skip_phrases
+    )
+
+
+def _exclude_record(record):
+    return {
+        **record,
+        "input_status": "skip_statement",
+        "status": "excluded",
+        "change": None,
+        "retained": None,
+        "added": None,
+        "deleted": None,
+        "category": None,
+        "explanation": None,
+        "attempts": [],
+    }
 
 
 @dataclass
@@ -247,6 +303,8 @@ def _agh_metadata(path, patient_field):
             row.get(AGH_AGE_FIELD),
             row.get(AGH_SEX_FIELD),
             row.get(AGH_RACE_FIELD),
+            row.get(AGH_SOFTWARE_VERSION_FIELD),
+            row.get(AGH_OVERREADER_FIELD),
         )
         for date, row in zip(quarters, rows)
     ]
@@ -339,6 +397,8 @@ class TimeCounts:
         self.cluster_summary = {}
         self.demographics = DemographicCounts() if patient_field else None
         self.demographics_summary = {}
+        self.agh_metadata = AghMetadataCounts() if patient_field else None
+        self.agh_metadata_summary = {}
         self.workers = workers
         self.pool = ThreadPoolExecutor(max_workers=workers)
         self.queue = deque()
@@ -384,6 +444,11 @@ class TimeCounts:
             self.coverage[source]["missing_source_file"] += 1
             if self.demographics is not None:
                 self.demographics.add(source, age=None, sex=None, race=None)
+            if source == "agh" and self.agh_metadata is not None:
+                self.agh_metadata.add(
+                    version=None, overreader=None, change=record["change"],
+                    category=llm_category, status=status, quarter=None,
+                )
             return
         if source == "heedb_old":
             self.queue.append((changes, llm_category, status, self.pool.submit(_heed_time, path, bool(self.patient_field))))
@@ -394,10 +459,15 @@ class TimeCounts:
         index = record["pair_index"]
         if not 0 <= index < len(dates):
             raise ValueError(f"AGH pair index {index} is outside {path}")
-        quarter, patient, age, sex, race = dates[index]
+        quarter, patient, age, sex, race, software_version, overreader = dates[index]
         self._count_patient(source, patient, llm_category, status)
         if self.demographics is not None:
             self.demographics.add(source, age=age, sex=sex, race=race)
+        if self.agh_metadata is not None:
+            self.agh_metadata.add(
+                version=software_version, overreader=overreader, change=record["change"],
+                category=llm_category, status=status, quarter=quarter,
+            )
         if quarter is None:
             self.coverage[source]["invalid_or_missing_date"] += 1
             return
@@ -461,6 +531,9 @@ class TimeCounts:
             self.patients.clear()
         if self.demographics is not None:
             self.demographics_summary = self.demographics.summarize()
+        if self.agh_metadata is not None:
+            self.agh_metadata.discard_identities()
+            self.agh_metadata_summary = self.agh_metadata.summarize()
         self.pending.clear()
         for source, counts in self.coverage.items():
             exclusions = {key: n for key, n in counts.items() if key not in ("included", "dated")}
@@ -472,6 +545,14 @@ class TimeCounts:
                 f"age {block['age']['n']:,}/{block['included']:,} (invalid {block['age']['invalid']:,}), "
                 f"sex {block['sex']['n']:,}/{block['included']:,} (unknown {block['sex']['unknown']:,}), "
                 f"race {block['race']['n']:,}/{block['included']:,} (unknown {block['race']['unknown']:,})"
+            )
+        if self.agh_metadata_summary:
+            sw = self.agh_metadata_summary["software_versions"]
+            ov = self.agh_metadata_summary["overreaders"]
+            tqdm.write(
+                f"agh metadata coverage: "
+                f"software version {sw['known']:,}/{self.agh_metadata_summary['included']:,} ({sw['n_versions']} versions), "
+                f"overreader {ov['known']:,}/{self.agh_metadata_summary['included']:,} ({ov['n_physicians']} physicians)"
             )
 
     def series(self, source, term):
@@ -516,7 +597,7 @@ class TimeCounts:
         }
 
 
-def _cache_key(paths, selections, heed_root, agh_patient_field):
+def _cache_key(paths, selections, heed_root, agh_patient_field, post_hoc_skip=()):
     files = []
     for path in paths:
         for file in (path, path.parent / "run.json"):
@@ -528,6 +609,7 @@ def _cache_key(paths, selections, heed_root, agh_patient_field):
         "selections": {cat: list(terms) for cat, terms in selections.items()},
         "heed_root": str(heed_root.resolve()),
         "agh_patient_field": agh_patient_field,
+        "post_hoc_skip": list(post_hoc_skip),
     }
 
 
@@ -555,14 +637,20 @@ def _load_cache(path, key, times, extras):
     extras.load_cache(data.get("extras", {}))
     times.cluster_summary = data.get("patient_clusters", {})
     times.demographics_summary = data.get("demographics", {})
+    if times.agh_metadata is not None and data.get("agh_metadata"):
+        times.agh_metadata.load_cache(data["agh_metadata"])
+        times.agh_metadata_summary = times.agh_metadata.summarize()
+    post_hoc_excluded = defaultdict(Counter)
+    for source, cnt in data.get("post_hoc_excluded", {}).items():
+        post_hoc_excluded[source].update(cnt)
     times.coverage.update({source: Counter(values) for source, values in data["coverage"].items()})
     for source, term, quarter, values in data["times"]:
         times.counts[source, term][datetime.fromisoformat(quarter)].update(values)
     tqdm.write(f"Using analysis cache: {path}")
-    return counts, groups
+    return counts, groups, post_hoc_excluded
 
 
-def _save_cache(path, key, counts, groups, times, extras):
+def _save_cache(path, key, counts, groups, times, extras, post_hoc_excluded):
     data = {
         "key": key,
         "counts": {source: {name: list(counter.items()) for name, counter in current.items()}
@@ -576,6 +664,8 @@ def _save_cache(path, key, counts, groups, times, extras):
         "coverage": dict(times.coverage),
         "patient_clusters": times.cluster_summary,
         "demographics": times.demographics_summary,
+        "agh_metadata": times.agh_metadata.to_cache() if times.agh_metadata is not None else {},
+        "post_hoc_excluded": {source: dict(cnt) for source, cnt in post_hoc_excluded.items()},
         "times": [[source, term, quarter.isoformat(), dict(values)]
                   for (source, term), quarters in times.counts.items() for quarter, values in quarters.items()],
     }
@@ -928,6 +1018,8 @@ def export_tables(stats_payload, output):
     )
     if stats_payload.get("demographics"):
         write_demographics_csv(stats_payload["demographics"], tables_dir)
+    if stats_payload.get("agh_metadata"):
+        write_agh_metadata_csvs(stats_payload["agh_metadata"], tables_dir)
 
 
 def classification_path(config):
@@ -945,20 +1037,32 @@ class CohortResults:
     extras: ExtraCounts
     run_ids: dict
     methods: dict
+    post_hoc_skip: tuple = ()
+    post_hoc_excluded: dict = field(default_factory=dict)
 
     def statistics(self, trends, selections):
         stats = build_statistics(self.results, self.groups, self.extras, trends, selections)
         if self.run_ids:
-            stats["metadata"].update(run_ids=self.run_ids, methods=self.methods)
+            stats["metadata"].update(
+                run_ids=self.run_ids,
+                methods=self.methods,
+                post_hoc_skip=list(self.post_hoc_skip),
+                post_hoc_excluded={s: dict(cnt) for s, cnt in self.post_hoc_excluded.items()},
+            )
             stats["patient_clusters"] = self.times.cluster_summary
             stats["demographics"] = self.times.demographics_summary
+            if self.times.agh_metadata_summary:
+                stats["agh_metadata"] = self.times.agh_metadata_summary
         return stats
 
 
-def collect_results(paths, selections, *, cache, heed_root, workers, agh_patient_field, refresh_cache):
+def collect_results(paths, selections, *, cache, heed_root, workers, agh_patient_field, refresh_cache,
+                    post_hoc_skip=POST_HOC_SKIP_PHRASES):
     """Stream completed LLM runs and reuse the private aggregate cache when inputs match."""
     statements = {statement for terms in selections.values() for statement in terms}
+    skip_phrases = _normalize_skip_phrases(post_hoc_skip)
     counts, groups = {}, {}
+    post_hoc_excluded = defaultdict(Counter)
     times = TimeCounts(statements, heed_root, workers, patient_field=agh_patient_field)
     extras = ExtraCounts(selections)
 
@@ -979,15 +1083,31 @@ def collect_results(paths, selections, *, cache, heed_root, workers, agh_patient
             "normalization", "llm_input_normalization", "empty_reports",
             "truncate", "remove", "skip", "prompt",
         ) if key in run}
+        if skip_phrases:
+            methods[source]["post_hoc_skip"] = list(skip_phrases)
         llm = run.get("llm", {})
         methods[source]["llm"] = {key: llm[key] for key in (
             "backend", "model", "temperature", "max_tokens", "max_attempts",
         ) if key in llm}
 
-    key = _cache_key(paths, selections, heed_root, agh_patient_field)
+    key = _cache_key(paths, selections, heed_root, agh_patient_field, skip_phrases)
     cached = _load_cache(cache, key, times, extras) if not refresh_cache else None
 
     def consume(record):
+        if _matches_skip_phrases(record, skip_phrases):
+            bucket = post_hoc_excluded[record["source"]]
+            bucket["total"] += 1
+            if record["change"] == "unchanged":
+                bucket["unchanged"] += 1
+            else:
+                bucket["edited"] += 1
+                cat = record.get("category")
+                if cat in CATEGORIES:
+                    bucket["classified"] += 1
+                    bucket[cat] += 1
+                elif record.get("status") == "skipped":
+                    bucket["skipped"] += 1
+            record = _exclude_record(record)
         count_statements(record, groups, statements)
         extras.count(record)
         times.count(record)
@@ -997,13 +1117,13 @@ def collect_results(paths, selections, *, cache, heed_root, workers, agh_patient
         _count(counts, record)
 
     if cached is not None:
-        counts, groups = cached
+        counts, groups, post_hoc_excluded = cached
     else:
         for path in paths:
             if read_pairs(path, consume, sources=(study_sources[path],)):
                 raise ValueError(f"Unfinished last record in {path}")
         times.finish()
-        _save_cache(cache, key, counts, groups, times, extras)
+        _save_cache(cache, key, counts, groups, times, extras, post_hoc_excluded)
 
     if not counts:
         raise ValueError("No AGH or HEEDB pairs found.")
@@ -1013,8 +1133,28 @@ def collect_results(paths, selections, *, cache, heed_root, workers, agh_patient
         if saved_summary.is_file():
             with saved_summary.open() as handle:
                 original = json.load(handle)[source]
-            for field in ("input_reports", "included_reports", "edited_reports", "category_counts"):
-                if original[field] != results[source][field]:
+            excl = post_hoc_excluded[source]
+            if excl["total"]:
+                tqdm.write(
+                    f"{source} post-hoc skip excluded {excl['total']:,} pairs "
+                    f"(unchanged {excl['unchanged']:,}, edited {excl['edited']:,}, "
+                    f"factual {excl['factual']:,}, preferential {excl['preferential']:,})."
+                )
+            expected = {
+                "input_reports": original["input_reports"],
+                "included_reports": original["included_reports"] - excl["total"],
+                "edited_reports": original["edited_reports"] - excl["edited"],
+                "category_counts": {
+                    cat: original["category_counts"][cat] - excl[cat]
+                    for cat in CATEGORIES
+                },
+            }
+            for field, target in expected.items():
+                if target != results[source][field]:
                     raise ValueError(f"{source}: {field} differs from {saved_summary}")
             del original
-    return CohortResults(results, groups, times, extras, study_runs, methods)
+    return CohortResults(
+        results, groups, times, extras, study_runs, methods,
+        post_hoc_skip=skip_phrases,
+        post_hoc_excluded={s: dict(cnt) for s, cnt in post_hoc_excluded.items()},
+    )
