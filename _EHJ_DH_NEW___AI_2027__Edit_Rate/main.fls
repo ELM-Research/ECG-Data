@@ -984,6 +984,8 @@ INPUT generated/table_cohort.tex
 INPUT ./generated/table_cohort.tex
 INPUT generated/table_cohort.tex
 INPUT /usr/local/texlive/2023/texmf-dist/fonts/tfm/public/lm/ec-lmr9.tfm
+INPUT /usr/local/texlive/2023/texmf-dist/fonts/tfm/public/lm/ec-lmtt9.tfm
+INPUT /usr/local/texlive/2023/texmf-dist/fonts/tfm/public/lm/ec-lmri9.tfm
 INPUT ./generated/quarterly_edits.pdf
 INPUT ./generated/quarterly_edits.pdf
 INPUT generated/quarterly_edits.pdf
@@ -999,6 +1001,11 @@ INPUT ./generated/overall_edits.pdf
 INPUT generated/overall_edits.pdf
 INPUT ./generated/overall_edits.pdf
 INPUT ./generated/overall_edits.pdf
+INPUT ./generated/software_and_overreaders.pdf
+INPUT ./generated/software_and_overreaders.pdf
+INPUT generated/software_and_overreaders.pdf
+INPUT ./generated/software_and_overreaders.pdf
+INPUT ./generated/software_and_overreaders.pdf
 INPUT ./generated/physician_agreement_by_edit.pdf
 INPUT ./generated/physician_agreement_by_edit.pdf
 INPUT generated/physician_agreement_by_edit.pdf
@@ -1019,5 +1026,7 @@ INPUT /usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmr7.pfb
 INPUT /usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmr8.pfb
 INPUT /usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmr9.pfb
 INPUT /usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmri10.pfb
+INPUT /usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmri9.pfb
 INPUT /usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmsy10.pfb
 INPUT /usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmtt10.pfb
+INPUT /usr/local/texlive/2023/texmf-dist/fonts/type1/public/lm/lmtt9.pfb

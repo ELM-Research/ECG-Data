@@ -206,7 +206,7 @@ Please report technical problems or suspected preprocessing errors to the coordi
 \clearpage
 \subsection{Report preparation rules}
 \label{sec:s-cleaning}
-We excluded pairs if either report was missing, was not a list of text strings, or contained the phrase ``machine results only - see ed notes for md interpretation.'' We ignored capitalisation when matching phrases. To remove comparisons with prior ECGs, we deleted the first statement containing any of the following six phrases and all statements that followed it. The comma in the first phrase was part of the search.
+We excluded pairs if either report was missing, was not a list of text strings, or contained an emergency-department deferral phrase. During initial processing, we excluded pairs containing ``machine results only - see ed notes for md interpretation.'' Before cohort aggregation, we also excluded residual pairs containing any of three additional wording variants identified in AGH statements: ``see ed notes for md interpretation'', ``see ed t-system notes for md interpretation'', or ``see emergency department report for ekg results''. We ignored capitalisation when matching phrases. To remove comparisons with prior ECGs, we deleted the first statement containing any of the following six phrases and all statements that followed it. The comma in the first phrase was part of the search.
 \begin{itemize}[leftmargin=*, nosep]
     \item ``when compared to the prior tracing of,''
     \item ``when compared with ecg of''
@@ -234,6 +234,9 @@ We used report edit dates before 1 January 2030 at AGH and privacy-shifted ECG a
 \paragraph{Comparing LLM labels across datasets.}
 We grouped edited pairs according to whether a predefined statement changed or only other statements changed. For each group, we averaged its percentage of edited pairs across the two datasets, giving each dataset equal weight. We then calculated a weighted average of the percentages classified as factual in each dataset, using the same weights for both datasets (52.4\% for \textit{predefined statement edited} and 47.6\% for \textit{other statements only}).
 
+\paragraph{AGH software version and overreading physician analyses.}
+At AGH, we linked each retained pair to its recorded \texttt{AnalysisSoftwareVersion} and \texttt{OverreaderID}, discarding raw physician identifiers immediately after aggregation. For each software version, we calculated retained counts, active quarter range, overall edit rate, factual and preferential edit rates among retained pairs, and factual share among edited pairs (with 95\% Wilson CIs), and measured heterogeneity across versions using Cram\'er's \(V\). For overreading physicians, we computed volume distributions (median, IQR, and top-10 physician share) and summarised per-physician overall, factual, and preferential edit rates (as well as preferential share of edits) across three minimum-volume thresholds ($\geq$1, $\geq$100, and $\geq$1,000 retained or edited pairs). We quantified physician-level clustering using the exact one-way random-effects binary ANOVA intraclass correlation coefficient (ICC) and computed overreader-clustered sandwich 95\% CIs for overall edit rate and factual share.
+
 \paragraph{Physician review and agreement.}
 We sampled 75 pairs per dataset and LLM label (factual or preferential) without replacement, using random seed~0. This gave each physician 300 pairs to review and a maximum 95\% Wilson CI half-width of about 11 percentage points per group. Within each group, we sampled in turn from the 69 predefined statements in random order, prioritising statements with both labels. We drew from the remaining eligible pairs at random as needed. We excluded the one pair the LLM labelled uncertain, but physicians could assign any of the three labels.
 
@@ -246,22 +249,22 @@ Agreement on preferential labels differed between datasets. In an exploratory po
 \label{sec:s-results}
 
 \paragraph{Exclusions.}
-At Allegheny General Hospital (AGH), we excluded 324,338 pairs because the report referred readers to emergency department notes, 2 pairs because only the automated report was empty, and 200 pairs because only the physician report was empty. In the Harvard--Emory ECG Database (HEEDB), only the automated report was empty in 11,785 pairs, only the physician report was empty in 33,159, and both were empty in 10,759.
+At Allegheny General Hospital (AGH), we excluded 353,102 pairs because the report referred readers to emergency department notes or reports (324,338 during initial processing and 28,764 post hoc across the three additional variants: 15,437 previously labelled factual and 13,327 preferential), 2 pairs because only the automated report was empty, and 200 pairs because only the physician report was empty. In the Harvard--Emory ECG Database (HEEDB), only the automated report was empty in 11,785 pairs, only the physician report was empty in 33,159, and both were empty in 10,759.
 
 \paragraph{Patient identifiers, clustering, and dates.}
-All 2,840,775 retained pairs at AGH had a patient identifier. In HEEDB, 9,341,450 of 9,368,447 pairs had an identifier and 26,997 did not. Among pairs with patient identifiers, patient-clustered sandwich 95\% CIs were 38.0--38.2\% at AGH (38.1\%) and 39.8--39.9\% in HEEDB (39.9\%) for the overall edit rate, and 81.9--82.1\% at AGH (82.0\%) and 90.4--90.5\% in HEEDB (90.4\%) for the percentage of edits classified as factual. Two pairs at AGH and nine in HEEDB fell in quarters with fewer than five pairs and were excluded from the quarterly analysis.
+All 2,812,011 retained pairs at AGH had a patient identifier. In HEEDB, 9,341,450 of 9,368,447 pairs had an identifier and 26,997 did not. Among pairs with patient identifiers, patient-clustered sandwich 95\% CIs were 37.3--37.5\% at AGH (37.4\%) and 39.8--39.9\% in HEEDB (39.9\%) for the overall edit rate, and 82.6--82.9\% at AGH (82.8\%) and 90.4--90.5\% in HEEDB (90.4\%) for the percentage of edits classified as factual. Two pairs at AGH and nine in HEEDB fell in quarters with fewer than five pairs and were excluded from the quarterly analysis.
 
 \paragraph{Demographic completeness and summary statistics.}
-At AGH, age was valid for 2,840,721 pairs (more than 99.9\%). The other 54 recorded ages were 121--125~years. Mean age was 63.7~years (standard deviation [SD] 17.3, range 0.0--120.0). Sex was known for all pairs. Race was known for 2,761,899 pairs (97.2\%) and unknown for 78,876 (2.8\%). The \textit{Other} category included 1,011 entries with older labels (968 \texttt{ORIENTAL}, 23 \texttt{ESKIMO}, 20 \texttt{MONGOLIAN}).
+At AGH, age was valid for 2,811,957 pairs (more than 99.9\%). The other 54 recorded ages were 121--125~years. Mean age was 63.8~years (standard deviation [SD] 17.2, range 0.0--120.0). Sex was known for all pairs. Race was known for 2,733,313 pairs (97.2\%) and unknown for 78,698 (2.8\%). The \textit{Other} category included 1,009 entries with older labels (967 \texttt{ORIENTAL}, 23 \texttt{ESKIMO}, 19 \texttt{MONGOLIAN}).
 
 In HEEDB, age was available for 7,252,655 pairs (77.4\%) and missing for 2,115,792 (22.6\%). Mean age was 62.5~years (SD 18.3, range 0.0--89.9). Sex was known for 9,349,658 pairs (99.8\%) and missing from all three fields for 18,789 (0.2\%). Race was known for 8,115,988 pairs (86.6\%), missing for 1,246,482 (13.3\%), and unknown for 5,977 (less than 0.1\%). The \textit{Other} category included 263 entries with older labels (256 \texttt{ORIENTAL}, 5 \texttt{MONGOLIAN}, 2 \texttt{ESKIMO}).
 
 \paragraph{LLM classifications across datasets.}
-When only other statements changed, the LLM classified 443,129 of 635,643 edited pairs at AGH (69.7\%) and 1,013,861 of 1,358,500 in HEEDB (74.6\%) as factual. This group accounted for 537,153 of the 551,033 preferential labels across both datasets (97.5\%).
+When only other statements changed, the LLM classified 438,167 of 617,354 edited pairs at AGH (71.0\%) and 1,013,861 of 1,358,500 in HEEDB (74.6\%) as factual. This group accounted for 523,826 of the 537,706 preferential labels across both datasets (97.4\%).
 
-At AGH, deleting the heading ``\texttt{*** age and gender specific ecg analysis ***}'' alone accounted for 96,079 of 194,841 preferential labels (49.3\%).
+At AGH, deleting the heading ``\texttt{*** age and gender specific ecg analysis ***}'' alone accounted for 96,079 of 181,514 preferential labels (52.9\%).
 
-After weighting both datasets as described in Supplementary Section~S1.4, we found that the LLM classified 85.3\% of edits at AGH and 87.7\% in HEEDB as factual. The difference fell from 8.5 to 2.4 percentage points. We calculated both differences before rounding.
+After weighting both datasets as described in Supplementary Section~S1.4, we found that the LLM classified 85.9\% of edits at AGH and 87.7\% in HEEDB as factual. The difference fell from 7.7 to 1.8 percentage points. We calculated both differences before rounding.
 
 \begin{table}[htbp]\centering\small
 \caption{Edit types and large language model classifications by dataset.}\label{tab:s-edit-type}
@@ -269,10 +272,10 @@ After weighting both datasets as described in Supplementary Section~S1.4, we fou
 Edit type & Report pairs & Preferential & Factual & Uncertain \\
 \midrule
 \multicolumn{5}{l}{\textbf{AGH}} \\
-Unchanged & 1,759,742 (61.9\%) & --- & --- & --- \\
-Added only & 280,913 (9.9\%) & \shortstack{62,944 (22.4\%) \\ 22.3--22.6} & \shortstack{217,969 (77.6\%) \\ 77.4--77.7} & \shortstack{0 (0.0\%) \\ 0.0--<0.1} \\[4pt]
-Deleted only & 222,987 (7.8\%) & \shortstack{126,414 (56.7\%) \\ 56.5--56.9} & \shortstack{96,573 (43.3\%) \\ 43.1--43.5} & \shortstack{0 (0.0\%) \\ 0.0--<0.1} \\[4pt]
-Added and deleted & 577,133 (20.3\%) & \shortstack{5,483 (1.0\%) \\ 0.9--1.0} & \shortstack{571,650 (99.0\%) \\ 99.0--99.1} & \shortstack{0 (0.0\%) \\ 0.0--<0.1} \\[4pt]
+Unchanged & 1,759,742 (62.6\%) & --- & --- & --- \\
+Added only & 267,203 (9.5\%) & \shortstack{49,624 (18.6\%) \\ 18.4--18.7} & \shortstack{217,579 (81.4\%) \\ 81.3--81.6} & \shortstack{0 (0.0\%) \\ 0.0--<0.1} \\[4pt]
+Deleted only & 222,987 (7.9\%) & \shortstack{126,414 (56.7\%) \\ 56.5--56.9} & \shortstack{96,573 (43.3\%) \\ 43.1--43.5} & \shortstack{0 (0.0\%) \\ 0.0--<0.1} \\[4pt]
+Added and deleted & 562,079 (20.0\%) & \shortstack{5,476 (1.0\%) \\ 0.9--1.0} & \shortstack{556,603 (99.0\%) \\ 99.0--99.1} & \shortstack{0 (0.0\%) \\ 0.0--<0.1} \\[4pt]
 \multicolumn{5}{l}{\textbf{HEEDB}} \\
 Unchanged & 5,644,159 (60.2\%) & --- & --- & --- \\
 Added only & 374,998 (4.0\%) & \shortstack{69,610 (18.6\%) \\ 18.4--18.7} & \shortstack{305,388 (81.4\%) \\ 81.3--81.6} & \shortstack{0 (0.0\%) \\ 0.0--<0.1} \\[4pt]
@@ -344,25 +347,82 @@ The LLM agreed with the physician majority on 87\% of pairs at AGH (131/150, 95\
 Of the pairs with a preferential LLM label and a majority decision, 13/75 at AGH (17\%) and 49/74 in HEEDB (66\%) involved additions or deletions alone. The physician majority labelled 41 of these 62 pairs factual (7/13 at AGH and 34/49 in HEEDB).
 
 \paragraph{Clinical categories.}
-At AGH, category edit rates ranged from 10.5\% for \textit{Sinus rhythm} to 57.7\% for \textit{Specific disease patterns}. In HEEDB, they ranged from 16.6\% for \textit{Abnormal rhythms} to 48.2\% for \textit{ECG measurements / patterns}. In both datasets, the LLM classified over 99\% of edited pairs as factual in eight of the nine categories. For \textit{Sinus rhythm}, it classified 95.8\% as factual at AGH and 97.7\% in HEEDB (Supplementary Figure~\ref{fig:s-clinical_categories}).
+At AGH, category edit rates ranged from 10.0\% for \textit{Sinus rhythm} to 57.6\% for \textit{Specific disease patterns}. In HEEDB, they ranged from 16.6\% for \textit{Abnormal rhythms} to 48.2\% for \textit{ECG measurements / patterns}. In both datasets, the LLM classified over 99\% of edited pairs as factual in eight of the nine categories. For \textit{Sinus rhythm}, it classified 95.5\% as factual at AGH and 97.7\% in HEEDB (Supplementary Figure~\ref{fig:s-clinical_categories}).
 
 \paragraph{Individual predefined statements.}
 Supplementary Data~S1 (\texttt{statement\_results.csv}) gives counts, percentages, and 95\% Wilson CIs for all 69 predefined statements. The statement edit rate uses pairs containing the statement in either report. The statement retention rate uses automated reports containing it. The percentage classified as factual uses edited pairs labelled factual or preferential. A blank cell indicates a zero denominator.
 
 \paragraph{Other statements only.}
-Two predefined statements never appeared verbatim at AGH and 14 never appeared verbatim in HEEDB. When only other statements changed, the most frequent edits involved the age and gender heading at AGH (121,384 pairs) and a standalone full stop in HEEDB (434,674 pairs). The LLM classified 19.1\% and 80.9\% of these pairs as factual, respectively (Supplementary Figure~\ref{fig:s-other}). These labels apply to the whole pair, which could include other changes. For example, deleting the heading was the only change in 96,093 of the 121,384 AGH pairs. Physicians also added or deleted \textit{prolonged QT} in 26,045 pairs at AGH and 46,226 in HEEDB when none of the 69 predefined statements changed. In HEEDB's \texttt{diagnoses\_dictionary.csv}, codes~446 (\texttt{IRB-RVE}) and~701 (\texttt{SMI-LAE}) map literally to a full stop (\texttt{.}), and electrode or lead codes map to single letters (including code~1548 to \texttt{m} and code~1579 to \texttt{d}), explaining why \texttt{.} (434,674 pairs), \texttt{d} (136,127), and \texttt{m} (133,994) appear among the most edited statements. In addition, upstream HEEDB text-to-code encoding frequently co-assigns groups of related codes to the same report---such as all six serial T-wave comparison codes (1214--1219, each changed in 126,963--128,724 pairs) alongside territory-specific T-wave ischaemia codes (1145--1181)---producing the near-identical counts in Supplementary Figure~\ref{fig:s-other}B.
+Two predefined statements never appeared verbatim at AGH and 14 never appeared verbatim in HEEDB. When only other statements changed, the most frequent edits involved the age and gender heading at AGH (118,002 pairs) and a standalone full stop in HEEDB (434,674 pairs). The LLM classified 16.7\% and 80.9\% of these pairs as factual, respectively (Supplementary Figure~\ref{fig:s-other}). These labels apply to the whole pair, which could include other changes. For example, deleting the heading was the only change in 96,093 of the 118,002 AGH pairs. Physicians also added or deleted \textit{prolonged QT} in 25,890 pairs at AGH and 46,226 in HEEDB when none of the 69 predefined statements changed. In HEEDB's \texttt{diagnoses\_dictionary.csv}, codes~446 (\texttt{IRB-RVE}) and~701 (\texttt{SMI-LAE}) map literally to a full stop (\texttt{.}), and electrode or lead codes map to single letters (including code~1548 to \texttt{m} and code~1579 to \texttt{d}), explaining why \texttt{.} (434,674 pairs), \texttt{d} (136,127), and \texttt{m} (133,994) appear among the most edited statements. In addition, upstream HEEDB text-to-code encoding frequently co-assigns groups of related codes to the same report---such as all six serial T-wave comparison codes (1214--1219, each changed in 126,963--128,724 pairs) alongside territory-specific T-wave ischaemia codes (1145--1181)---producing the near-identical counts in Supplementary Figure~\ref{fig:s-other}B.
 
+\paragraph{AGH software versions and overreading physicians.}
+All 2,812,011 retained AGH pairs had a recorded \texttt{AnalysisSoftwareVersion} across 21 versions (Supplementary Table~\ref{tab:s-agh-versions}). Overreading physician identifiers (\texttt{OverreaderID}) were recorded for 2,773,404 pairs (98.6\%; 38,607 missing), spanning 336 unique physicians (median 768.5 ECGs per physician, IQR 20.5--6,948, range 1--402,218; top 10 physicians read 987,463 pairs [35.6\%]). Physician-level variation and ICCs were consistent across all minimum-volume cutoffs ($\geq$1, $\geq$100, and $\geq$1,000 ECGs; Supplementary Table~\ref{tab:s-agh-overreaders}). Overreader-clustered sandwich 95\% CIs were 32.3--42.7\% for overall edit rate (37.5\%) and 75.4--89.8\% for factual share (82.6\%).
+
+\begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{AGH edit rates and LLM classifications by \texttt{AnalysisSoftwareVersion} (versions with at least 1,000 retained pairs, ordered chronologically).}\label{tab:s-agh-versions}
+\begin{tabular}{@{}lcccccc@{}}\toprule
+Version & Years & Retained & Edited (\%) & Factual (\%) & Preferential (\%) & Factual share (\%) \\
+\midrule
+14 & 1996--2019 & 313,509 & 29.0 (28.8--29.2) & 27.0 (26.8--27.1) & 2.0 (2.0--2.1) & 93.0 (92.9--93.2) \\
+22 & 1997--2022 & 80,251 & 85.5 (85.3--85.8) & 36.2 (35.9--36.6) & 49.3 (48.9--49.6) & 42.4 (42.0--42.8) \\
+250 & 1998--2020 & 327,256 & 53.9 (53.8--54.1) & 50.5 (50.4--50.7) & 3.4 (3.3--3.5) & 93.7 (93.6--93.8) \\
+26 & 1998--2006 & 1,353 & 51.6 (48.9--54.2) & 41.2 (38.7--43.9) & 10.3 (8.8--12.1) & 79.9 (76.8--82.8) \\
+252 & 1999--2018 & 15,018 & 37.2 (36.5--38.0) & 36.3 (35.5--37.0) & 1.0 (0.8--1.2) & 97.3 (96.9--97.7) \\
+254 & 2000--2014 & 4,667 & 35.7 (34.3--37.0) & 34.5 (33.1--35.9) & 1.2 (0.9--1.5) & 96.7 (95.7--97.4) \\
+229 & 2001--2016 & 40,635 & 34.1 (33.6--34.6) & 32.6 (32.2--33.1) & 1.5 (1.3--1.6) & 95.7 (95.4--96.0) \\
+231 & 2002--2019 & 123,109 & 71.2 (71.0--71.5) & 31.4 (31.2--31.7) & 39.8 (39.5--40.1) & 44.1 (43.8--44.5) \\
+233 & 2002--2016 & 47,681 & 59.3 (58.8--59.7) & 36.2 (35.7--36.6) & 23.1 (22.7--23.5) & 61.0 (60.5--61.6) \\
+235 & 2003--2020 & 113,533 & 29.8 (29.6--30.1) & 28.2 (27.9--28.4) & 1.6 (1.6--1.7) & 94.5 (94.2--94.7) \\
+12SL V15C & 2003--2010 & 1,751 & 9.7 (8.4--11.1) & 8.6 (7.3--10.0) & 1.1 (0.7--1.7) & 88.8 (83.1--92.7) \\
+12SL V19 & 2004--2016 & 14,602 & 14.1 (13.5--14.7) & 13.0 (12.5--13.6) & 1.1 (0.9--1.3) & 92.3 (91.1--93.4) \\
+237 & 2005--2022 & 513,113 & 35.7 (35.6--35.8) & 33.1 (33.0--33.2) & 2.6 (2.6--2.7) & 92.7 (92.6--92.8) \\
+239 & 2009--2022 & 238,701 & 28.5 (28.3--28.7) & 26.5 (26.3--26.6) & 2.1 (2.0--2.1) & 92.7 (92.5--92.9) \\
+241 HD & 2012--2022 & 606,549 & 28.5 (28.4--28.6) & 26.2 (26.1--26.3) & 2.3 (2.3--2.4) & 91.9 (91.7--92.0) \\
+241 & 2012--2022 & 189,823 & 22.7 (22.5--22.9) & 20.2 (20.1--20.4) & 2.4 (2.4--2.5) & 89.2 (89.0--89.5) \\
+12SL V21 & 2014--2022 & 2,718 & 1.3 (0.9--1.8) & 1.2 (0.9--1.7) & 0.1 (<0.1--0.3) & 94.3 (81.4--98.4) \\
+NO SERIAL & 2017--2021 & 111,307 & 56.4 (56.1--56.7) & 35.0 (34.8--35.3) & 21.3 (21.1--21.6) & 62.2 (61.8--62.5) \\
+243 & 2019--2022 & 65,519 & 19.0 (18.7--19.3) & 17.8 (17.5--18.1) & 1.2 (1.1--1.3) & 93.7 (93.3--94.1) \\
+\bottomrule\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize Two versions with fewer than 1,000 retained pairs are omitted (\texttt{12SL 20.1}, n = 915, 0.5\% edited; \texttt{12SL}, n = 1). Edited, factual, and preferential percentages use retained pairs as denominator; factual share uses edited pairs as denominator. Intervals are 95\% Wilson confidence intervals. AGH, Allegheny General Hospital; LLM, large language model.\end{minipage}
+\end{table}
+
+\begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Distribution and physician-level clustering of AGH edit outcomes across overreading physicians by minimum ECG volume.}\label{tab:s-agh-overreaders}
+\begin{tabular}{@{}llccccc@{}}\toprule
+Cohort & Metric & Physicians & Median (IQR), \% & P10--P90, \% & Range, \% & ICC \\
+\midrule
+All ($\geq$1 ECG) & Overall edit rate & 336 & 29.5 (10.3--54.7) & 0.0--73.6 & 0.0--100.0 & 0.17 \\
+ & Factual edit rate & 336 & 23.8 (8.5--46.2) & 0.0--59.7 & 0.0--100.0 & 0.15 \\
+ & Preferential edit rate & 336 & 1.4 (0.0--5.2) & 0.0--15.6 & 0.0--100.0 & 0.12 \\
+ & Preferential share of edits & 295 & 8.0 (1.9--19.9) & 0.0--37.5 & 0.0--100.0 & 0.21 \\
+\midrule
+$\geq$100 ECGs & Overall edit rate & 222 & 31.0 (17.0--54.8) & 5.6--66.9 & 0.0--100.0 & 0.17 \\
+(99.9\% of linked) & Factual edit rate & 222 & 25.3 (14.1--44.2) & 5.3--56.6 & 0.0--100.0 & 0.15 \\
+ & Preferential edit rate & 222 & 2.2 (0.7--6.5) & 0.2--15.4 & 0.0--51.7 & 0.12 \\
+ & Preferential share of edits & 184 & 10.4 (4.0--21.1) & 2.0--41.0 & 0.0--79.8 & 0.21 \\
+\midrule
+$\geq$1,000 ECGs & Overall edit rate & 156 & 30.8 (17.3--54.9) & 6.2--63.3 & 0.0--99.9 & 0.17 \\
+(98.9\% of linked) & Factual edit rate & 156 & 24.9 (14.5--45.4) & 5.3--55.6 & 0.0--99.9 & 0.15 \\
+ & Preferential edit rate & 156 & 2.7 (0.9--7.3) & 0.3--16.3 & 0.0--44.1 & 0.12 \\
+ & Preferential share of edits & 106 & 12.2 (5.0--25.6) & 2.6--45.1 & 0.0--79.8 & 0.21 \\
+\bottomrule\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize Preferential share of edits restricts to physicians meeting the minimum count of edited pairs (1, 100, or 1,000). ICC denotes the one-way random-effects binary ANOVA intraclass correlation coefficient across physicians. AGH, Allegheny General Hospital; IQR, interquartile range; P10--P90, 10th to 90th percentile.\end{minipage}
+\end{table}
+
+\FloatBarrier
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.92\linewidth]{generated/clinical_categories.pdf}
 \caption{Edit rates and LLM classifications by clinical category. Panel A shows the category edit rate among pairs with any statement in the category. This rate does not apply to \textit{other statements only} (N/A*). Panel B shows the percentage of edited pairs in each group that the LLM classified as factual. A pair can contribute to multiple categories. Most 95\% Wilson confidence intervals are narrower than the markers. AGH, Allegheny General Hospital. HEEDB, Harvard--Emory ECG Database. LLM, large language model.}\label{fig:s-clinical_categories}
-\par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} Two-panel dot plot comparing AGH (red circles) and HEEDB (slate squares). In Panel A, category edit rates were highest for specific disease patterns at AGH (57.7\%) and ECG measurements / patterns in HEEDB (48.2\%). In Panel B, factual classifications exceeded 99\% in eight of nine categories, were 95.8\% (AGH) and 97.7\% (HEEDB) for sinus rhythm, and fell to 69.7\% (AGH) and 74.6\% (HEEDB) for other statements only.\end{minipage}
+\par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} Two-panel dot plot comparing AGH (red circles) and HEEDB (slate squares). In Panel A, category edit rates were highest for specific disease patterns at AGH (57.6\%) and ECG measurements / patterns in HEEDB (48.2\%). In Panel B, factual classifications exceeded 99\% in eight of nine categories, were 95.5\% (AGH) and 97.7\% (HEEDB) for sinus rhythm, and fell to 71.0\% (AGH) and 74.6\% (HEEDB) for other statements only.\end{minipage}
 \end{figure}
 
 \clearpage
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth,height=0.81\textheight,keepaspectratio]{generated/other_statements.pdf}
 \caption{The 20 most frequently edited statements in each dataset when none of the 69 predefined statements changed. Bars show the percentage of these pairs in which physicians added or deleted each statement. Colours indicate the LLM label for the whole pair. The columns give the number of pairs and the percentage classified as factual. A pair can appear in multiple rows. Long statements are shortened. AGH, Allegheny General Hospital. HEEDB, Harvard--Emory ECG Database. LLM, large language model.}\label{fig:s-other}
-\par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} Stacked horizontal bar charts for AGH (Panel A) and HEEDB (Panel B). The most frequently edited statements were the age and gender heading at AGH (121,384 pairs) and a standalone full stop in HEEDB (434,674 pairs), alongside diagnostic statements such as nonspecific T wave abnormality and summary lines such as abnormal ECG and normal ECG.\end{minipage}
+\par\smallskip\begin{minipage}{\linewidth}\small \textit{Alt text:} Stacked horizontal bar charts for AGH (Panel A) and HEEDB (Panel B). The most frequently edited statements were the age and gender heading at AGH (118,002 pairs) and a standalone full stop in HEEDB (434,674 pairs), alongside diagnostic statements such as nonspecific T wave abnormality and summary lines such as abnormal ECG and normal ECG.\end{minipage}
 \end{figure}
 
 \ifSupplementaryBibliography

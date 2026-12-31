@@ -7,13 +7,15 @@
 \contentsline {paragraph}{Patient identifiers and demographics.}{S5}{paragraph*.2}%
 \contentsline {paragraph}{Quarterly edit rates.}{S5}{paragraph*.3}%
 \contentsline {paragraph}{Comparing LLM labels across datasets.}{S5}{paragraph*.4}%
-\contentsline {paragraph}{Physician review and agreement.}{S6}{paragraph*.5}%
+\contentsline {paragraph}{AGH software version and overreading physician analyses.}{S6}{paragraph*.5}%
+\contentsline {paragraph}{Physician review and agreement.}{S6}{paragraph*.6}%
 \contentsline {section}{\numberline {S2}Supplementary results}{S7}{section.2}%
-\contentsline {paragraph}{Exclusions.}{S7}{paragraph*.6}%
-\contentsline {paragraph}{Patient identifiers, clustering, and dates.}{S7}{paragraph*.7}%
-\contentsline {paragraph}{Demographic completeness and summary statistics.}{S7}{paragraph*.8}%
-\contentsline {paragraph}{LLM classifications across datasets.}{S7}{paragraph*.9}%
-\contentsline {paragraph}{Agreement with the physician majority.}{S9}{paragraph*.14}%
-\contentsline {paragraph}{Clinical categories.}{S9}{paragraph*.15}%
-\contentsline {paragraph}{Individual predefined statements.}{S9}{paragraph*.16}%
-\contentsline {paragraph}{Other statements only.}{S9}{paragraph*.17}%
+\contentsline {paragraph}{Exclusions.}{S7}{paragraph*.7}%
+\contentsline {paragraph}{Patient identifiers, clustering, and dates.}{S7}{paragraph*.8}%
+\contentsline {paragraph}{Demographic completeness and summary statistics.}{S7}{paragraph*.9}%
+\contentsline {paragraph}{LLM classifications across datasets.}{S7}{paragraph*.10}%
+\contentsline {paragraph}{Agreement with the physician majority.}{S9}{paragraph*.15}%
+\contentsline {paragraph}{Clinical categories.}{S9}{paragraph*.16}%
+\contentsline {paragraph}{Individual predefined statements.}{S9}{paragraph*.17}%
+\contentsline {paragraph}{Other statements only.}{S9}{paragraph*.18}%
+\contentsline {paragraph}{AGH software versions and overreading physicians.}{S10}{paragraph*.19}%

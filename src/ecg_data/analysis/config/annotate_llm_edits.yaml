@@ -4,8 +4,13 @@ defaults:
 experiment: llm_edits
 
 annotations:
+  output: NEWEST_ANALYSIS.html # Saved in the first run directory unless absolute.
+  sampling: other_only # predefined_terms | other_only
+  post_hoc_skip: default # default (cohort.POST_HOC_SKIP_PHRASES) | none | list of phrases
+  exclude_htmls: # Exclude pair identities from prior annotation HTMLs.
+    - htmls/XT-112426-annotations-300.html
   sample_size: 300 # Balance datasets and preferential/factual within each dataset.
   seed: 0
-  runs: # Combined annotations.html is saved in the first run.
+  runs: # Combined output HTML is saved in the first run.
     agh: 20261024T180253192784Z
     heedb: 20261103T020515815742Z
