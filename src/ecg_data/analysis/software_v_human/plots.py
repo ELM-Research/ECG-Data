@@ -639,17 +639,16 @@ def plot_agh_software_and_overreaders(agh_metadata, output, *, min_version_n=100
     if has_ov:
         ax = next(ax_iter)
         metric_specs = [
-            ("edit_rate", "any_edit", "All edits\n(% of ECGs)", INK),
-            ("factual_rate", "factual_of_retained", "Factual edits\n(% of ECGs)", RED_FACT),
-            ("preferential_rate", "preferential_of_retained", "Preferential edits\n(% of ECGs)", BLUE_PREF),
-            ("preferential_share", "preferential_of_edited", "Preferential share\n(% of edits)", SLATE),
+            ("edit_rate", "All edits\n(% of ECGs)", INK),
+            ("factual_rate", "Factual edits\n(% of ECGs)", RED_FACT),
+            ("preferential_rate", "Preferential edits\n(% of ECGs)", BLUE_PREF),
+            ("preferential_share", "Preferential share\n(% of edits)", SLATE),
         ]
         distributions = []
         y_labels = []
         colors = []
         annotations = []
-        icc_map = phys_block.get("icc") or {}
-        for m_key, icc_key, label, color in metric_specs:
+        for m_key, label, color in metric_specs:
             if m_key == "preferential_share":
                 vals = [
                     100.0 * p[m_key]["rate"]
@@ -669,13 +668,11 @@ def plot_agh_software_and_overreaders(agh_metadata, output, *, min_version_n=100
             colors.append(color)
             s_key = "preferential_share_of_edited" if m_key == "preferential_share" else m_key
             dist_sum = phys_block.get(s_key)
-            icc_val = icc_map.get(icc_key)
             med_txt = (
                 f"{dist_sum['median']:.1f}% ({dist_sum['q1']:.1f}–{dist_sum['q3']:.1f}%)"
                 if dist_sum else ""
             )
-            icc_txt = f"ICC {icc_val:.2f}" if icc_val is not None else ""
-            annotations.append(f"{med_txt}  |  {icc_txt}" if med_txt and icc_txt else med_txt or icc_txt)
+            annotations.append(med_txt)
 
         y_pos = list(range(len(distributions)))
         for row in y_pos:
@@ -708,11 +705,11 @@ def plot_agh_software_and_overreaders(agh_metadata, output, *, min_version_n=100
         ax.set_xlabel("Per-physician rate (%)")
         ax.set_title(
             f"{chr(65 + panel_idx)}   Variation across AGH overreading physicians "
-            f"(n = {len(eligible_phys):,} with ≥{active_min_n:,} ECGs)",
+            f"(n = {len(eligible_phys):,} with at least {active_min_n:,} ECGs)",
             loc="left", fontsize=11.2, fontweight="bold", pad=20,
         )
         ax.annotate(
-            "Median (IQR)  |  ICC", (1.015, 1.0), xycoords="axes fraction",
+            "Median (IQR)", (1.015, 1.0), xycoords="axes fraction",
             xytext=(0, 4), textcoords="offset points",
             va="bottom", ha="left", fontsize=8.8, fontweight="bold", color=SLATE,
         )
