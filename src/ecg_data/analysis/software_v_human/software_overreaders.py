@@ -28,6 +28,18 @@ _NON_ALNUM = re.compile(r"[^a-z0-9]+")
 _OUTCOME_COLUMNS = ("unchanged", "skipped", *CATEGORIES)
 
 
+def physician_label(rank: int) -> str:
+    """Map 1-based rank to 'Physician A'..'Physician Z', 'Physician AA'..'Physician LX', etc."""
+    if rank < 1:
+        raise ValueError(f"Expected positive physician rank, got {rank}")
+    letters = []
+    n = rank
+    while n > 0:
+        n, rem = divmod(n - 1, 26)
+        letters.append(chr(ord("A") + rem))
+    return "Physician " + "".join(reversed(letters))
+
+
 def _clean_identifier(value) -> str | None:
     """Return stripped text for a known version/ID, or None for missing/unknown tokens."""
     raw = clean_text(value)
@@ -309,7 +321,7 @@ class AghMetadataCounts:
             cl = p + f + un
             on = u + cl
             physicians.append({
-                "physician_id": f"P{rank:04d}",
+                "physician_id": physician_label(rank),
                 "retained": t,
                 "unchanged": u,
                 "edited": ed,
